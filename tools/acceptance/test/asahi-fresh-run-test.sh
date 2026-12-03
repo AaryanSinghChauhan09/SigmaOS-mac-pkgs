@@ -12,15 +12,15 @@ harness="$ROOT/tools/acceptance/asahi-fresh"
 test_tmp=$(mktemp -d)
 trap 'rm -rf "$test_tmp"' EXIT
 
-# The runner reads its whole configuration from OMARCHY_VM_*; start clean.
-unset "${!OMARCHY_VM_@}"
+# The runner reads its whole configuration from SIGMAOS_VM_*; start clean.
+unset "${!SIGMAOS_VM_@}"
 
-# The omarchy-mx-mac tree under test, reduced to the files the runner hands the
+# The sigmaos-mx-mac tree under test, reduced to the files the runner hands the
 # guest, in a repository of its own so the run record can name its commit.
 make_source_tree() {
   mkdir -p "$1/bin" "$1/install"
-  echo "fresh installer $2" >"$1/bin/omarchy-install-asahi-fresh"
-  echo "bundle updater $2" >"$1/bin/omarchy-update-asahi-bundle"
+  echo "fresh installer $2" >"$1/bin/sigmaos-install-asahi-fresh"
+  echo "bundle updater $2" >"$1/bin/sigmaos-update-asahi-bundle"
   echo 4.0.4-mac.1 >"$1/version"
   echo 'install.good|good' >"$1/install/optional-packages.tsv"
   echo install.good >"$1/install/optional-packages-aarch64-required"
@@ -30,7 +30,7 @@ make_source_tree() {
 }
 source_tree="$test_tmp/source"
 make_source_tree "$source_tree" source
-export OMARCHY_VM_SOURCE_DIR="$source_tree"
+export SIGMAOS_VM_SOURCE_DIR="$source_tree"
 
 stub_bin="$test_tmp/bin"
 state="$test_tmp/state"
@@ -96,7 +96,7 @@ case $1 in
     run_dir=""
     while [[ $1 == -* ]]; do
       if [[ $1 == -e ]]; then
-        [[ $2 != OMARCHY_VM_RUN_DIR=* ]] || run_dir=${2#*=}
+        [[ $2 != SIGMAOS_VM_RUN_DIR=* ]] || run_dir=${2#*=}
         shift
       fi
       shift
@@ -135,7 +135,7 @@ case $command in
   "systemctl reboot --no-block") echo "boot-$EPOCHREALTIME" >"$TEST_BOOT_FILE"; exit 0 ;;
 esac
 stage=${!#}
-stage=${stage##*/omarchy-vm-}
+stage=${stage##*/sigmaos-vm-}
 echo "$stage stage output"
 if [[ $stage == "${TEST_BLOCK_STAGE:-}" ]]; then
   touch "$TEST_BLOCK_DIR/blocked"
@@ -176,8 +176,8 @@ run_harness() {
   rm -f "$TEST_BOOT_FILE" "$TEST_DOCKER_LOG" "$TEST_SSH_LOG" "$TEST_SCP_LOG"
   : >"$TEST_DOCKER_LOG"
   set +e
-  PATH="$stub_bin:$PATH" HOME="${TEST_HOME:-$test_tmp/home}" OMARCHY_VM_STATE_DIR="${TEST_STATE_DIR:-$state}" \
-    OMARCHY_VM_HOST_LOCK="$host_lock" "$harness/run" "$@" >"$test_tmp/out" 2>"$test_tmp/err"
+  PATH="$stub_bin:$PATH" HOME="${TEST_HOME:-$test_tmp/home}" SIGMAOS_VM_STATE_DIR="${TEST_STATE_DIR:-$state}" \
+    SIGMAOS_VM_HOST_LOCK="$host_lock" "$harness/run" "$@" >"$test_tmp/out" 2>"$test_tmp/err"
   status=$?
   set -e
   output="$(<"$test_tmp/out")"$'\n'"$(<"$test_tmp/err")"
@@ -197,7 +197,7 @@ evidence_verifies() {
 mkdir -p "$state/run"
 echo legacy >"$state/run/disk.qcow2"
 
-OMARCHY_VM_RUN_ID=pass-1 run_harness --optional-packages
+SIGMAOS_VM_RUN_ID=pass-1 run_harness --optional-packages
 (( status == 0 )) || fail "a passing VM run succeeds" "$output"
 evidence="$test_tmp/home/vm-evidence/pass-1"
 [[ -d $evidence && ! -e $evidence.partial ]] || fail "a passing run exports its evidence to ~/vm-evidence/<run-id>" "$output"
@@ -222,24 +222,24 @@ done
 [[ $output == *"$state/run"* ]] || fail "a run lists the run directories still on disk" "$output"
 pass "a passing run exports verified evidence, then deletes its run directory"
 
-grep -Eq '^run -d --cidfile [^ ]+ --name omarchy-asahi-fresh-vm-pass-1 --label org.omarchy.vm-harness=asahi-fresh --label org.omarchy.vm-run-id=pass-1 ' "$TEST_DOCKER_LOG" ||
+grep -Eq '^run -d --cidfile [^ ]+ --name sigmaos-asahi-fresh-vm-pass-1 --label org.sigmaos.vm-harness=asahi-fresh --label org.sigmaos.vm-run-id=pass-1 ' "$TEST_DOCKER_LOG" ||
   fail "each run gets its own container" "$(<"$TEST_DOCKER_LOG")"
-grep -Fxq 'rm -f cid-omarchy-asahi-fresh-vm-pass-1' "$TEST_DOCKER_LOG" || fail "a run removes its own container by its ID"
+grep -Fxq 'rm -f cid-sigmaos-asahi-fresh-vm-pass-1' "$TEST_DOCKER_LOG" || fail "a run removes its own container by its ID"
 [[ $(grep -c '^rm ' "$TEST_DOCKER_LOG") == 1 ]] || fail "a run removes no other container" "$(<"$TEST_DOCKER_LOG")"
 [[ ! -s $TEST_CONTAINERS ]] || fail "a finished run leaves no container behind" "$(<"$TEST_CONTAINERS")"
-grep -Fq 'exec -e OMARCHY_VM_MEMORY_MB=6144 -e OMARCHY_VM_CPUS=8 -e OMARCHY_VM_RUN_DIR=/work/runs/pass-1 cid-omarchy-asahi-fresh-vm-pass-1 /usr/local/lib/omarchy-asahi-vm/start-vm' "$TEST_DOCKER_LOG" ||
+grep -Fq 'exec -e SIGMAOS_VM_MEMORY_MB=6144 -e SIGMAOS_VM_CPUS=8 -e SIGMAOS_VM_RUN_DIR=/work/runs/pass-1 cid-sigmaos-asahi-fresh-vm-pass-1 /usr/local/lib/sigmaos-asahi-vm/start-vm' "$TEST_DOCKER_LOG" ||
   fail "the guest keeps 8 vCPUs and 6 GiB and boots from the run's own directory" "$(<"$TEST_DOCKER_LOG")"
-grep -Fxq 'exec -e ARCHARM_MIRROR_URL=https://downloads.aicodelabs.com.au/mirror/alarm/20260906/$repo/os/$arch cid-omarchy-asahi-fresh-vm-pass-1 /usr/local/lib/omarchy-asahi-vm/build-base' "$TEST_DOCKER_LOG" ||
+grep -Fxq 'exec -e ARCHARM_MIRROR_URL=https://downloads.aicodelabs.com.au/mirror/alarm/20260906/$repo/os/$arch cid-sigmaos-asahi-fresh-vm-pass-1 /usr/local/lib/sigmaos-asahi-vm/build-base' "$TEST_DOCKER_LOG" ||
   fail "the guest takes its packages from the dated R2 snapshot by default" "$(<"$TEST_DOCKER_LOG")"
 lease_is_free || fail "a finished run releases the lease"
 grep -q "^run_id=pass-1 pid=[0-9]* user=$(id -un) state=$state started_at=" "$host_lock" ||
   fail "the host lock names the run that held it" "$(<"$host_lock")"
 pass "each run has its own container and directory, and the defaults stay 8 vCPUs and the R2 snapshot"
 
-for file in bin/omarchy-install-asahi-fresh bin/omarchy-update-asahi-bundle install/optional-packages.tsv install/optional-packages-aarch64-required; do
+for file in bin/sigmaos-install-asahi-fresh bin/sigmaos-update-asahi-bundle install/optional-packages.tsv install/optional-packages-aarch64-required; do
   grep -Fxq "$source_tree/$file" "$TEST_SCP_LOG" || fail "the guest gets $file from the tree under test" "$(<"$TEST_SCP_LOG")"
 done
-grep -Fq ' OMARCHY_VM_STABLE_VERSION=4.0.4-mac.1 ' "$TEST_SSH_LOG" || fail "the guest expects the product version of the tree under test" "$(<"$TEST_SSH_LOG")"
+grep -Fq ' SIGMAOS_VM_STABLE_VERSION=4.0.4-mac.1 ' "$TEST_SSH_LOG" || fail "the guest expects the product version of the tree under test" "$(<"$TEST_SSH_LOG")"
 grep -Fxq "source_commit=$(git -C "$source_tree" rev-parse HEAD)" "$test_tmp/home/vm-evidence/pass-1/run.txt" ||
   fail "the run record names the commit of the tree under test" "$(<"$test_tmp/home/vm-evidence/pass-1/run.txt")"
 grep -Fxq "harness_commit=$(git -C "$harness" rev-parse HEAD 2>/dev/null || true)" "$test_tmp/home/vm-evidence/pass-1/run.txt" ||
@@ -253,18 +253,18 @@ first=$(sed -n 's/^run -d --cidfile [^ ]* --name \([^ ]*\) .*/\1/p' "$TEST_DOCKE
 run_harness
 (( status == 0 )) || fail "a second run with a generated ID succeeds" "$output"
 second=$(sed -n 's/^run -d --cidfile [^ ]* --name \([^ ]*\) .*/\1/p' "$TEST_DOCKER_LOG")
-[[ $first == omarchy-asahi-fresh-vm-2* && $second == omarchy-asahi-fresh-vm-2* && $first != "$second" ]] ||
+[[ $first == sigmaos-asahi-fresh-vm-2* && $second == sigmaos-asahi-fresh-vm-2* && $first != "$second" ]] ||
   fail "generated run IDs give distinct container names" "$first $second"
-[[ -d $test_tmp/home/vm-evidence/${first#omarchy-asahi-fresh-vm-} && -d $test_tmp/home/vm-evidence/${second#omarchy-asahi-fresh-vm-} ]] ||
+[[ -d $test_tmp/home/vm-evidence/${first#sigmaos-asahi-fresh-vm-} && -d $test_tmp/home/vm-evidence/${second#sigmaos-asahi-fresh-vm-} ]] ||
   fail "every run keeps its own evidence"
 pass "generated run IDs give every run its own container and evidence"
 
-OMARCHY_VM_RUN_ID=pass-1 run_harness
+SIGMAOS_VM_RUN_ID=pass-1 run_harness
 (( status != 0 )) && [[ $output == *'Run pass-1 already has a run or evidence directory'* ]] ||
   fail "a reused run ID is refused" "$output"
 [[ ! -s $TEST_DOCKER_LOG ]] || fail "a refused run starts nothing" "$(<"$TEST_DOCKER_LOG")"
-TEST_DOCKER_EXISTING=omarchy-asahi-fresh-vm-taken OMARCHY_VM_RUN_ID=taken run_harness --evidence-dir "$evidence_root"
-(( status != 0 )) && [[ $output == *'Container omarchy-asahi-fresh-vm-taken already exists'* ]] ||
+TEST_DOCKER_EXISTING=sigmaos-asahi-fresh-vm-taken SIGMAOS_VM_RUN_ID=taken run_harness --evidence-dir "$evidence_root"
+(( status != 0 )) && [[ $output == *'Container sigmaos-asahi-fresh-vm-taken already exists'* ]] ||
   fail "a run whose container name is taken is refused" "$output"
 ! grep -Eq '^(rm|run|build) ' "$TEST_DOCKER_LOG" || fail "a run never removes a container it did not create" "$(<"$TEST_DOCKER_LOG")"
 pass "a reused run ID is refused before anything starts"
@@ -274,30 +274,30 @@ pass "a reused run ID is refused before anything starts"
 mkdir -p "$state/runs"
 ln -s "$state/runs" "$test_tmp/runs-alias"
 for destination in "$state" "$state/runs" "$state/runs/inside/evidence" "$test_tmp/runs-alias" "$test_tmp/runs-alias/../cache"; do
-  OMARCHY_VM_RUN_ID=inside run_harness --evidence-dir "$destination"
+  SIGMAOS_VM_RUN_ID=inside run_harness --evidence-dir "$destination"
   (( status != 0 )) && [[ $output == *"is inside the VM state directory $state"* ]] ||
     fail "evidence inside the state directory is refused: $destination" "$output"
   [[ ! -s $TEST_DOCKER_LOG && ! -e $state/runs/inside ]] || fail "a refused evidence directory starts nothing: $destination"
 done
-OMARCHY_VM_EVIDENCE_DIR="$test_tmp/runs-alias" OMARCHY_VM_RUN_ID=inside run_harness
+SIGMAOS_VM_EVIDENCE_DIR="$test_tmp/runs-alias" SIGMAOS_VM_RUN_ID=inside run_harness
 (( status != 0 )) && [[ $output == *'is inside the VM state directory'* ]] ||
-  fail "OMARCHY_VM_EVIDENCE_DIR inside the state directory is refused" "$output"
-(cd "$test_tmp" && OMARCHY_VM_RUN_ID=relative run_harness --evidence-dir relative-evidence)
+  fail "SIGMAOS_VM_EVIDENCE_DIR inside the state directory is refused" "$output"
+(cd "$test_tmp" && SIGMAOS_VM_RUN_ID=relative run_harness --evidence-dir relative-evidence)
 [[ -f $test_tmp/relative-evidence/relative/run.txt ]] || fail "a relative evidence directory resolves from the caller's directory"
 pass "evidence inside the state directory is refused, symlinks included"
 
 # A docker run that loses the name to another run creates nothing, so the run
 # must not remove anything; one that created its container but could not start
 # it removes exactly that container.
-echo cid-omarchy-asahi-fresh-vm-race >"$TEST_CONTAINERS"
-TEST_DOCKER_RUN_FAILS=conflict OMARCHY_VM_RUN_ID=race run_harness --evidence-dir "$evidence_root"
+echo cid-sigmaos-asahi-fresh-vm-race >"$TEST_CONTAINERS"
+TEST_DOCKER_RUN_FAILS=conflict SIGMAOS_VM_RUN_ID=race run_harness --evidence-dir "$evidence_root"
 (( status != 0 )) || fail "a run whose docker run fails fails"
 ! grep -q '^rm ' "$TEST_DOCKER_LOG" || fail "a run that lost the name race removes no container" "$(<"$TEST_DOCKER_LOG")"
-grep -Fxq cid-omarchy-asahi-fresh-vm-race "$TEST_CONTAINERS" || fail "the container that won the name race survives"
+grep -Fxq cid-sigmaos-asahi-fresh-vm-race "$TEST_CONTAINERS" || fail "the container that won the name race survives"
 : >"$TEST_CONTAINERS"
-TEST_DOCKER_RUN_FAILS=start OMARCHY_VM_RUN_ID=unstarted run_harness --evidence-dir "$evidence_root"
+TEST_DOCKER_RUN_FAILS=start SIGMAOS_VM_RUN_ID=unstarted run_harness --evidence-dir "$evidence_root"
 (( status != 0 )) || fail "a run whose container cannot start fails"
-[[ $(grep '^rm ' "$TEST_DOCKER_LOG") == 'rm -f cid-omarchy-asahi-fresh-vm-unstarted' ]] ||
+[[ $(grep '^rm ' "$TEST_DOCKER_LOG") == 'rm -f cid-sigmaos-asahi-fresh-vm-unstarted' ]] ||
   fail "a run removes the container it created even when it never started" "$(<"$TEST_DOCKER_LOG")"
 [[ ! -s $TEST_CONTAINERS ]] || fail "an unstarted container is not left behind"
 pass "a run removes only the container it created, by the ID docker recorded"
@@ -305,37 +305,37 @@ pass "a run removes only the container it created, by the ID docker recorded"
 # --- The tree under test ----------------------------------------------------
 
 # The harness no longer lives in the tree it tests, so the tree is always named.
-OMARCHY_VM_SOURCE_DIR='' OMARCHY_VM_RUN_ID=no-source run_harness --evidence-dir "$evidence_root"
-(( status != 0 )) && [[ $output == *'Name the omarchy-mx-mac tree under test with --source DIR or OMARCHY_VM_SOURCE_DIR'* ]] ||
+SIGMAOS_VM_SOURCE_DIR='' SIGMAOS_VM_RUN_ID=no-source run_harness --evidence-dir "$evidence_root"
+(( status != 0 )) && [[ $output == *'Name the sigmaos-mx-mac tree under test with --source DIR or SIGMAOS_VM_SOURCE_DIR'* ]] ||
   fail "a run without a tree under test is refused" "$output"
 [[ ! -s $TEST_DOCKER_LOG && ! -e $evidence_root/no-source ]] || fail "a run without a tree under test starts nothing"
 
 partial_tree="$test_tmp/partial-source"
 make_source_tree "$partial_tree" partial
-rm "$partial_tree/bin/omarchy-update-asahi-bundle" "$partial_tree/install/optional-packages.tsv"
-OMARCHY_VM_RUN_ID=partial run_harness --source "$partial_tree" --evidence-dir "$evidence_root"
-(( status != 0 )) && [[ $output == *"The tree under test $partial_tree has no bin/omarchy-update-asahi-bundle"* ]] ||
+rm "$partial_tree/bin/sigmaos-update-asahi-bundle" "$partial_tree/install/optional-packages.tsv"
+SIGMAOS_VM_RUN_ID=partial run_harness --source "$partial_tree" --evidence-dir "$evidence_root"
+(( status != 0 )) && [[ $output == *"The tree under test $partial_tree has no bin/sigmaos-update-asahi-bundle"* ]] ||
   fail "a tree under test without the bundle updater is refused" "$output"
 [[ ! -s $TEST_DOCKER_LOG && ! -e $evidence_root/partial ]] || fail "a refused tree under test starts nothing"
-git -C "$partial_tree" checkout -q -- bin/omarchy-update-asahi-bundle
-OMARCHY_VM_RUN_ID=partial-optional run_harness --source "$partial_tree" --optional-packages --evidence-dir "$evidence_root"
+git -C "$partial_tree" checkout -q -- bin/sigmaos-update-asahi-bundle
+SIGMAOS_VM_RUN_ID=partial-optional run_harness --source "$partial_tree" --optional-packages --evidence-dir "$evidence_root"
 (( status != 0 )) && [[ $output == *"The tree under test $partial_tree has no install/optional-packages.tsv"* ]] ||
   fail "--optional-packages needs the package lists of the tree under test" "$output"
-OMARCHY_VM_RUN_ID=partial-plain run_harness --source "$partial_tree" --evidence-dir "$evidence_root"
+SIGMAOS_VM_RUN_ID=partial-plain run_harness --source "$partial_tree" --evidence-dir "$evidence_root"
 (( status == 0 )) || fail "a tree without optional package lists runs without --optional-packages" "$output"
-grep -Fxq "$partial_tree/bin/omarchy-install-asahi-fresh" "$TEST_SCP_LOG" && ! grep -Fq "$source_tree/" "$TEST_SCP_LOG" ||
-  fail "--source takes precedence over OMARCHY_VM_SOURCE_DIR" "$(<"$TEST_SCP_LOG")"
+grep -Fxq "$partial_tree/bin/sigmaos-install-asahi-fresh" "$TEST_SCP_LOG" && ! grep -Fq "$source_tree/" "$TEST_SCP_LOG" ||
+  fail "--source takes precedence over SIGMAOS_VM_SOURCE_DIR" "$(<"$TEST_SCP_LOG")"
 grep -Fxq "source_commit=$(git -C "$partial_tree" rev-parse HEAD)" "$evidence_root/partial-plain/run.txt" ||
   fail "the run record names the commit of the tree given with --source" "$(<"$evidence_root/partial-plain/run.txt")"
 pass "the tree under test is named explicitly and must hold what the guest runs"
 
-OMARCHY_VM_CANDIDATE_TAG=asahi-packages-candidate-$(printf 'b%.0s' {1..40}) \
-  OMARCHY_VM_CANDIDATE_SHA256=$(printf 'c%.0s' {1..64}) \
-  OMARCHY_VM_CANDIDATE_FINGERPRINT=$(printf 'D%.0s' {1..40}) \
-  OMARCHY_VM_CANDIDATE_PACKAGE_COUNT=3 \
-  OMARCHY_VM_RUN_ID=candidate run_harness --evidence-dir "$evidence_root"
+SIGMAOS_VM_CANDIDATE_TAG=asahi-packages-candidate-$(printf 'b%.0s' {1..40}) \
+  SIGMAOS_VM_CANDIDATE_SHA256=$(printf 'c%.0s' {1..64}) \
+  SIGMAOS_VM_CANDIDATE_FINGERPRINT=$(printf 'D%.0s' {1..40}) \
+  SIGMAOS_VM_CANDIDATE_PACKAGE_COUNT=3 \
+  SIGMAOS_VM_RUN_ID=candidate run_harness --evidence-dir "$evidence_root"
 (( status == 0 )) || fail "a candidate run succeeds" "$output"
-grep -Fxq "$ROOT/tools/acceptance/keys/omarchy-arm-repository.asc" "$TEST_SCP_LOG" ||
+grep -Fxq "$ROOT/tools/acceptance/keys/sigmaos-arm-repository.asc" "$TEST_SCP_LOG" ||
   fail "a candidate is verified with the harness's repository key by default" "$(<"$TEST_SCP_LOG")"
 grep -Fxq 'candidate-repository stage output' "$evidence_root/candidate/candidate-repository.log" ||
   fail "a candidate run exports its candidate log"
@@ -348,8 +348,8 @@ pass "a candidate is verified with the harness's own repository key"
 # the same state directory and with another checkout's.
 block="$test_tmp/block"
 mkdir -p "$block"
-PATH="$stub_bin:$PATH" HOME="$test_tmp/home-a" OMARCHY_VM_STATE_DIR="$state" OMARCHY_VM_HOST_LOCK="$host_lock" \
-  OMARCHY_VM_RUN_ID=holder TEST_BLOCK_STAGE=install TEST_BLOCK_DIR="$block" \
+PATH="$stub_bin:$PATH" HOME="$test_tmp/home-a" SIGMAOS_VM_STATE_DIR="$state" SIGMAOS_VM_HOST_LOCK="$host_lock" \
+  SIGMAOS_VM_RUN_ID=holder TEST_BLOCK_STAGE=install TEST_BLOCK_DIR="$block" \
   "$harness/run" --evidence-dir "$evidence_root" >"$test_tmp/holder.out" 2>&1 &
 holder=$!
 for (( i = 0; i < 200; i++ )); do
@@ -359,7 +359,7 @@ done
 [[ -e $block/blocked ]] || fail "the holding run reaches its install stage" "$(<"$test_tmp/holder.out")"
 
 for other_state in "$state" "$test_tmp/other-checkout-state"; do
-  TEST_HOME="$test_tmp/home-b" TEST_STATE_DIR="$other_state" OMARCHY_VM_RUN_ID=refused run_harness --evidence-dir "$evidence_root"
+  TEST_HOME="$test_tmp/home-b" TEST_STATE_DIR="$other_state" SIGMAOS_VM_RUN_ID=refused run_harness --evidence-dir "$evidence_root"
   (( status != 0 )) || fail "a run as another identity is refused while the lock is held ($other_state)"
   [[ $output == *"Another VM run holds the host lock $host_lock: run_id=holder pid=$holder user=$(id -un) state=$state started_at="* &&
     $output == *'--wait-for-lease'* && $output != *'no longer running'* ]] ||
@@ -368,8 +368,8 @@ for other_state in "$state" "$test_tmp/other-checkout-state"; do
 done
 pass "a run under any HOME and from any checkout is refused while another holds the host lock"
 
-PATH="$stub_bin:$PATH" HOME="$test_tmp/home-b" OMARCHY_VM_STATE_DIR="$state" OMARCHY_VM_HOST_LOCK="$host_lock" \
-  OMARCHY_VM_RUN_ID=queued "$harness/run" --wait-for-lease --evidence-dir "$evidence_root" \
+PATH="$stub_bin:$PATH" HOME="$test_tmp/home-b" SIGMAOS_VM_STATE_DIR="$state" SIGMAOS_VM_HOST_LOCK="$host_lock" \
+  SIGMAOS_VM_RUN_ID=queued "$harness/run" --wait-for-lease --evidence-dir "$evidence_root" \
   >"$test_tmp/queued.out" 2>"$test_tmp/queued.err" &
 queued=$!
 for (( i = 0; i < 100; i++ )); do
@@ -400,7 +400,7 @@ for (( i = 0; i < 100; i++ )); do
   [[ -e $test_tmp/held ]] && break
   sleep 0.05
 done
-OMARCHY_VM_RUN_ID=refused run_harness --evidence-dir "$evidence_root"
+SIGMAOS_VM_RUN_ID=refused run_harness --evidence-dir "$evidence_root"
 [[ $output == *'run_id=ghost pid=999999999 user=nobody state=/elsewhere (no longer running; a process it started still holds the lock)'* ]] ||
   fail "a holder whose recorded process is gone is reported as such" "$output"
 touch "$test_tmp/unheld"
@@ -410,7 +410,7 @@ pass "a lock held after its recorded run exited says so"
 # The first run creates the lock for its user; one user runs VM acceptance on a
 # host, so a lock anyone else owns is refused, whoever can read it.
 rm -f "$host_lock"
-OMARCHY_VM_RUN_ID=creates-lock run_harness --evidence-dir "$evidence_root"
+SIGMAOS_VM_RUN_ID=creates-lock run_harness --evidence-dir "$evidence_root"
 (( status == 0 )) && [[ $(stat -c '%a %u' "$host_lock") == "644 $EUID" ]] ||
   fail "a run creates the host lock 0644 for its own user" "$(stat -c '%a %u' "$host_lock" 2>&1) $output"
 if (( EUID == 0 )); then
@@ -422,8 +422,8 @@ else
 fi
 foreign_before=$(sha256sum "$foreign_lock")
 set +e
-output=$(PATH="$stub_bin:$PATH" HOME="$test_tmp/home" OMARCHY_VM_STATE_DIR="$state" OMARCHY_VM_HOST_LOCK="$foreign_lock" \
-  OMARCHY_VM_RUN_ID=foreign-lock "$harness/run" --evidence-dir "$evidence_root" 2>&1)
+output=$(PATH="$stub_bin:$PATH" HOME="$test_tmp/home" SIGMAOS_VM_STATE_DIR="$state" SIGMAOS_VM_HOST_LOCK="$foreign_lock" \
+  SIGMAOS_VM_RUN_ID=foreign-lock "$harness/run" --evidence-dir "$evidence_root" 2>&1)
 status=$?
 set -e
 (( status != 0 )) && [[ $output == *"The host VM lock $foreign_lock is another user's lock ("*"); one user runs VM acceptance on this host"* ]] ||
@@ -432,7 +432,7 @@ set -e
   fail "a refused lock is left untouched and nothing runs"
 mv "$host_lock" "$host_lock.real"
 ln -s "$host_lock.real" "$host_lock"
-OMARCHY_VM_RUN_ID=symlinked-lock run_harness --evidence-dir "$evidence_root"
+SIGMAOS_VM_RUN_ID=symlinked-lock run_harness --evidence-dir "$evidence_root"
 (( status != 0 )) && [[ $output == *"The host VM lock $host_lock is a symlink"* ]] ||
   fail "a symlinked host lock is refused" "$output"
 rm "$host_lock"
@@ -457,8 +457,8 @@ hold_lock() {
 }
 
 queue_run() {
-  PATH="$stub_bin:$PATH" HOME="$test_tmp/home" OMARCHY_VM_STATE_DIR="$state" OMARCHY_VM_HOST_LOCK="$host_lock" \
-    OMARCHY_VM_RUN_ID="$1" "$harness/run" --wait-for-lease --evidence-dir "$evidence_root" >"$test_tmp/$1.log" 2>&1 &
+  PATH="$stub_bin:$PATH" HOME="$test_tmp/home" SIGMAOS_VM_STATE_DIR="$state" SIGMAOS_VM_HOST_LOCK="$host_lock" \
+    SIGMAOS_VM_RUN_ID="$1" "$harness/run" --wait-for-lease --evidence-dir "$evidence_root" >"$test_tmp/$1.log" 2>&1 &
   queued_pid=$!
 }
 
@@ -535,7 +535,7 @@ chmod +x "$stub_bin/date"
 rm -f "$host_lock"
 : >"$host_lock"
 ln "$host_lock" "$test_tmp/locked-inode"
-TEST_SWAP_LOCK_ON_DATE="$host_lock" OMARCHY_VM_RUN_ID=via-descriptor run_harness --evidence-dir "$evidence_root"
+TEST_SWAP_LOCK_ON_DATE="$host_lock" SIGMAOS_VM_RUN_ID=via-descriptor run_harness --evidence-dir "$evidence_root"
 rm "$stub_bin/date"
 [[ -e $host_lock.done ]] || fail "the lock file was swapped before the holder record was written"
 rm -f "$host_lock.done"
@@ -552,7 +552,7 @@ if (( EUID == 0 )); then
 else
   foreign_state=/usr
 fi
-TEST_STATE_DIR="$foreign_state" OMARCHY_VM_RUN_ID=foreign run_harness --evidence-dir "$evidence_root"
+TEST_STATE_DIR="$foreign_state" SIGMAOS_VM_RUN_ID=foreign run_harness --evidence-dir "$evidence_root"
 (( status != 0 )) && [[ $output == *"The VM state directory $foreign_state belongs to "*", not $(id -un)"* ]] ||
   fail "a state directory another identity owns is refused" "$output"
 [[ ! -s $TEST_DOCKER_LOG ]] || fail "a refused state directory starts nothing"
@@ -562,7 +562,7 @@ for (( i = 0; i < 100; i++ )); do
   [[ -e $test_tmp/state-held ]] && break
   sleep 0.05
 done
-OMARCHY_VM_RUN_ID=state-busy run_harness --evidence-dir "$evidence_root"
+SIGMAOS_VM_RUN_ID=state-busy run_harness --evidence-dir "$evidence_root"
 (( status != 0 )) && [[ $output == *"Another VM run is using the state directory $state"* ]] ||
   fail "a state directory in use is refused even past the host lock" "$output"
 touch "$test_tmp/state-unheld"
@@ -570,9 +570,9 @@ wait "$state_holder"
 pass "a state directory belongs to one identity and one run at a time"
 
 # A --keep VM from another state directory still owns the forwarded ports.
-TEST_DOCKER_PS=$'omarchy-asahi-fresh-vm-old 127.0.0.1:22222->22/tcp, 127.0.0.1:25900->5900/tcp\n' \
-  OMARCHY_VM_RUN_ID=ports run_harness --evidence-dir "$evidence_root"
-(( status != 0 )) && [[ $output == *'omarchy-asahi-fresh-vm-old 127.0.0.1:22222->22/tcp'* ]] ||
+TEST_DOCKER_PS=$'sigmaos-asahi-fresh-vm-old 127.0.0.1:22222->22/tcp, 127.0.0.1:25900->5900/tcp\n' \
+  SIGMAOS_VM_RUN_ID=ports run_harness --evidence-dir "$evidence_root"
+(( status != 0 )) && [[ $output == *'sigmaos-asahi-fresh-vm-old 127.0.0.1:22222->22/tcp'* ]] ||
   fail "a run refuses ports another container forwards, naming it" "$output"
 ! grep -q '^build ' "$TEST_DOCKER_LOG" || fail "a run refused for its ports builds nothing"
 lease_is_free || fail "a refused run releases the lease"
@@ -580,7 +580,7 @@ pass "a run refuses ports a retained VM still forwards"
 
 # --- Failed runs -------------------------------------------------------------
 
-TEST_FAIL_STAGE=verify OMARCHY_VM_CPUS=4 OMARCHY_VM_RUN_ID=fail-1 run_harness --evidence-dir "$evidence_root"
+TEST_FAIL_STAGE=verify SIGMAOS_VM_CPUS=4 SIGMAOS_VM_RUN_ID=fail-1 run_harness --evidence-dir "$evidence_root"
 (( status != 0 )) || fail "a failing guest stage fails the run"
 evidence="$evidence_root/fail-1"
 grep -Fxq 'status=failed' "$evidence/run.txt" || fail "a failed run is recorded as failed" "$(cat "$evidence/run.txt" 2>/dev/null)"
@@ -588,13 +588,13 @@ grep -Fxq 'verify stage output' "$evidence/verify.log" || fail "a failed run exp
 [[ -s $evidence/install.log && -s $evidence/serial.log ]] || fail "a failed run exports every log it produced"
 evidence_verifies "$evidence" || fail "a failed run's evidence verifies"
 [[ -f $state/runs/fail-1/disk.qcow2 ]] || fail "a failed run keeps its disk for debugging"
-grep -Fxq 'rm -f cid-omarchy-asahi-fresh-vm-fail-1' "$TEST_DOCKER_LOG" || fail "a failed run still removes its container"
+grep -Fxq 'rm -f cid-sigmaos-asahi-fresh-vm-fail-1' "$TEST_DOCKER_LOG" || fail "a failed run still removes its container"
 [[ $output == *"Failed run retained for debugging: $state/runs/fail-1"* ]] || fail "a failed run says where its disk is" "$output"
-grep -Fq -- '-e OMARCHY_VM_CPUS=4 ' "$TEST_DOCKER_LOG" || fail "OMARCHY_VM_CPUS sets the guest's vCPUs"
+grep -Fq -- '-e SIGMAOS_VM_CPUS=4 ' "$TEST_DOCKER_LOG" || fail "SIGMAOS_VM_CPUS sets the guest's vCPUs"
 lease_is_free || fail "a failed run releases the lease"
 pass "a failed run keeps its evidence and, by default, its disk"
 
-TEST_FAIL_STAGE=install OMARCHY_VM_RUN_ID=fail-2 run_harness --evidence-dir "$evidence_root" --discard-failed-run
+TEST_FAIL_STAGE=install SIGMAOS_VM_RUN_ID=fail-2 run_harness --evidence-dir "$evidence_root" --discard-failed-run
 (( status != 0 )) || fail "a failing install fails the run"
 grep -Fxq 'status=failed' "$evidence_root/fail-2/run.txt" || fail "a discarded failed run still keeps its evidence"
 [[ ! -e $state/runs/fail-2 ]] || fail "--discard-failed-run deletes the failed run's directory"
@@ -608,7 +608,7 @@ cat >"$stub_bin/cp" <<SH
 [[ \${!#} != */serial.log ]] || echo corrupted >>"\${!#}"
 SH
 chmod +x "$stub_bin/cp"
-OMARCHY_VM_RUN_ID=corrupt run_harness --evidence-dir "$evidence_root"
+SIGMAOS_VM_RUN_ID=corrupt run_harness --evidence-dir "$evidence_root"
 rm "$stub_bin/cp"
 (( status != 0 )) || fail "a run whose evidence does not verify fails"
 [[ $output == *'Evidence export failed'* ]] || fail "a failed export is reported" "$output"
@@ -622,10 +622,10 @@ pass "an export that does not verify keeps the run directory"
 for failure in TEST_DOCKER_RM_FAILS TEST_DOCKER_RM_IGNORED TEST_DOCKER_PS_FAILS; do
   : >"$TEST_CONTAINERS"
   export "$failure=1"
-  OMARCHY_VM_RUN_ID="stuck-$failure" run_harness --evidence-dir "$evidence_root"
+  SIGMAOS_VM_RUN_ID="stuck-$failure" run_harness --evidence-dir "$evidence_root"
   unset "$failure"
   (( status != 0 )) || fail "a passing run fails when its container is not confirmed gone ($failure)" "$output"
-  [[ $output == *"Could not confirm that container omarchy-asahi-fresh-vm-stuck-$failure"* ]] ||
+  [[ $output == *"Could not confirm that container sigmaos-asahi-fresh-vm-stuck-$failure"* ]] ||
     fail "a run says it could not confirm its container is gone ($failure)" "$output"
   [[ -f $state/runs/stuck-$failure/disk.qcow2 ]] || fail "a run keeps its disk while its container may run ($failure)"
   [[ ! -e $evidence_root/stuck-$failure && ! -e $evidence_root/stuck-$failure.partial ]] ||
@@ -638,8 +638,8 @@ pass "a run whose container is not confirmed gone keeps everything and fails"
 interrupt="$test_tmp/interrupt"
 mkdir -p "$interrupt"
 : >"$TEST_CONTAINERS"
-PATH="$stub_bin:$PATH" HOME="$test_tmp/home" OMARCHY_VM_STATE_DIR="$state" OMARCHY_VM_HOST_LOCK="$host_lock" \
-  OMARCHY_VM_RUN_ID=interrupted TEST_BLOCK_STAGE=install TEST_BLOCK_RM=1 TEST_BLOCK_DIR="$interrupt" \
+PATH="$stub_bin:$PATH" HOME="$test_tmp/home" SIGMAOS_VM_STATE_DIR="$state" SIGMAOS_VM_HOST_LOCK="$host_lock" \
+  SIGMAOS_VM_RUN_ID=interrupted TEST_BLOCK_STAGE=install TEST_BLOCK_RM=1 TEST_BLOCK_DIR="$interrupt" \
   "$harness/run" --evidence-dir "$evidence_root" >"$test_tmp/interrupted.out" 2>&1 &
 interrupted=$!
 for (( i = 0; i < 200; i++ )); do
@@ -670,14 +670,14 @@ grep -Fxq 'exit_status=143' "$evidence_root/interrupted/run.txt" 2>/dev/null ||
 pass "further signals during cleanup do not cut a VM run's cleanup short"
 
 # --keep leaves the VM running on its run directory and pauses it for the copy.
-OMARCHY_VM_RUN_ID=kept run_harness --keep --evidence-dir "$evidence_root"
+SIGMAOS_VM_RUN_ID=kept run_harness --keep --evidence-dir "$evidence_root"
 (( status == 0 )) || fail "a kept run succeeds" "$output"
 ! grep -q '^rm ' "$TEST_DOCKER_LOG" || fail "a kept run keeps its container"
 [[ $(grep '^monitor ' "$TEST_DOCKER_LOG") == $'monitor screendump /work/runs/kept/desktop.ppm\nmonitor stop\nmonitor cont' ]] ||
   fail "a kept run pauses the guest while its evidence is copied" "$(<"$TEST_DOCKER_LOG")"
 [[ -f $state/runs/kept/disk.qcow2 ]] || fail "a kept run keeps its run directory"
 evidence_verifies "$evidence_root/kept" || fail "a kept run's evidence verifies"
-[[ $output == *'VM retained in Docker container omarchy-asahi-fresh-vm-kept'* ]] || fail "a kept run names its container" "$output"
+[[ $output == *'VM retained in Docker container sigmaos-asahi-fresh-vm-kept'* ]] || fail "a kept run names its container" "$output"
 pass "--keep exports verified evidence and keeps the VM and its disk"
 
 # --- The launcher ------------------------------------------------------------
@@ -702,7 +702,7 @@ SH
 chmod +x "$launcher/bin"/*
 echo original-base >"$work/cache/archarm-base.qcow2"
 
-PATH="$launcher/bin:$PATH" OMARCHY_VM_RUN_DIR="$work/runs/r1" bash "$launcher/start-vm" ||
+PATH="$launcher/bin:$PATH" SIGMAOS_VM_RUN_DIR="$work/runs/r1" bash "$launcher/start-vm" ||
   fail "the launcher starts a run"
 [[ $(stat -c %i "$work/runs/r1/base.qcow2") == "$(stat -c %i "$work/cache/archarm-base.qcow2")" ]] ||
   fail "a run's disk is backed by its own link to the cached base"
@@ -721,7 +721,7 @@ mv "$work/cache/archarm-base.qcow2.tmp" "$work/cache/archarm-base.qcow2"
 # Where the run directory cannot link to the cache, it gets its own copy.
 printf '#!/bin/bash\nexit 1\n' >"$launcher/bin/ln"
 chmod +x "$launcher/bin/ln"
-PATH="$launcher/bin:$PATH" OMARCHY_VM_RUN_DIR="$work/runs/r2" bash "$launcher/start-vm" ||
+PATH="$launcher/bin:$PATH" SIGMAOS_VM_RUN_DIR="$work/runs/r2" bash "$launcher/start-vm" ||
   fail "the launcher starts a run that cannot link the base"
 [[ $(<"$work/runs/r2/base.qcow2") == rebuilt-base &&
   $(stat -c %i "$work/runs/r2/base.qcow2") != "$(stat -c %i "$work/cache/archarm-base.qcow2")" ]] ||
@@ -730,11 +730,11 @@ pass "each run's disk is backed by its own base, which survives a base rebuild"
 
 # --- Static guards -----------------------------------------------------------
 
-grep -Fq 'host_lock=${OMARCHY_VM_HOST_LOCK:-/tmp/omarchy-asahi-fresh-vm.lock}' "$harness/run" ||
+grep -Fq 'host_lock=${SIGMAOS_VM_HOST_LOCK:-/tmp/sigmaos-asahi-fresh-vm.lock}' "$harness/run" ||
   fail "every real run shares one fixed host lock"
-grep -Fq 'cpus=${OMARCHY_VM_CPUS:-8}' "$harness/container/start-vm" || fail "the launcher defaults to 8 vCPUs"
+grep -Fq 'cpus=${SIGMAOS_VM_CPUS:-8}' "$harness/container/start-vm" || fail "the launcher defaults to 8 vCPUs"
 grep -Fq -- '-smp "$cpus"' "$harness/container/start-vm" || fail "QEMU uses the configured vCPU count"
-grep -Fq 'run=${OMARCHY_VM_RUN_DIR:-/work/run}' "$harness/container/start-vm" || fail "the launcher takes the run's directory"
+grep -Fq 'run=${SIGMAOS_VM_RUN_DIR:-/work/run}' "$harness/container/start-vm" || fail "the launcher takes the run's directory"
 # The only live SigmaOS ARM URL left is the signed base rootfs, which is
 # cached; every package comes from the snapshot unless a caller overrides it.
 live_mirrors=$(grep -rn --exclude-dir=test-runs 'archlinuxarm\.org' "$harness" | grep -v '/container/build-base:[0-9]*:rootfs_url=' || true)

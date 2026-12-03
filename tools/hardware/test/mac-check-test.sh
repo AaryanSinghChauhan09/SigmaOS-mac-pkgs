@@ -23,7 +23,7 @@ mkdir -p "$stub_bin"
 make_fixture() {
   rm -rf "$fixture"
   local root=$fixture
-  mkdir -p "$root/proc/device-tree" "$root/proc/asound" "$root/usr/lib/modules/$kver" "$root/var/lib/omarchy" \
+  mkdir -p "$root/proc/device-tree" "$root/proc/asound" "$root/usr/lib/modules/$kver" "$root/var/lib/sigmaos" \
     "$root/run/user/$uid/hypr/instance1" "$root/boot/efi/EFI/Linux" "$root/boot/efi/m1n1" "$root/.snapshots"
   printf 'apple,j416c\0apple,t6021\0apple,arm-platform\0' >"$root/proc/device-tree/compatible"
   printf 'Apple MacBook Pro (16-inch, M2 Max, 2023)\0' >"$root/proc/device-tree/model"
@@ -31,12 +31,12 @@ make_fixture() {
   printf 'cpu 1 2 3\nbtime 1790289337\n' >"$root/proc/stat"
   printf 'linux-aurora\n' >"$root/usr/lib/modules/$kver/pkgbase"
   printf 'kernel\n' >"$root/usr/lib/modules/$kver/vmlinuz"
-  printf 'format=1\nsequence=56\ntag=asahi-quattro-59ee15f6\n' >"$root/var/lib/omarchy/asahi-quattro-release"
-  printf 'format=1\nlane=rc\n' >"$root/var/lib/omarchy/apple-silicon-aurora-lane"
+  printf 'format=1\nsequence=56\ntag=asahi-quattro-59ee15f6\n' >"$root/var/lib/sigmaos/asahi-quattro-release"
+  printf 'format=1\nlane=rc\n' >"$root/var/lib/sigmaos/apple-silicon-aurora-lane"
   : >"$root/run/user/$uid/hypr/instance1/.socket.sock"
   : >"$root/run/user/$uid/pipewire-0"
   : >"$root/run/user/$uid/bus"
-  printf 'uki\n' >"$root/boot/efi/EFI/Linux/omarchy_linux-aurora.efi"
+  printf 'uki\n' >"$root/boot/efi/EFI/Linux/sigmaos_linux-aurora.efi"
   printf 'limine config\n' >"$root/boot/efi/limine.conf"
   printf 'm1n1 stage 2\n' >"$root/boot/efi/m1n1/boot.bin"
 }
@@ -58,20 +58,20 @@ stub pacman <<'SH'
 #!/bin/bash
 case $1 in
   -Qqo) [[ $2 == */usr/lib/modules/7.1.12-2-7-ARCH/vmlinuz && -e $2 ]] && echo linux-aurora || exit 1 ;;
-  -Qq) printf '%s\n' linux-aurora linux-aurora-headers m1n1-aurora uboot-asahi limine omarchy-mac omarchy-mac-boot ;;
+  -Qq) printf '%s\n' linux-aurora linux-aurora-headers m1n1-aurora uboot-asahi limine sigmaos-mac sigmaos-mac-boot ;;
   -Q)
     case $2 in
       linux-aurora) echo "linux-aurora 7.1.12.aurora2-7" ;;
       *) echo "$2 1.0-1" ;;
     esac
     ;;
-  -Si) [[ ${TEST_KERNEL_REPO:-omarchy} != none ]] && printf 'Repository      : %s\nName            : %s\n' "${TEST_KERNEL_REPO:-omarchy}" "$2" || exit 1 ;;
+  -Si) [[ ${TEST_KERNEL_REPO:-sigmaos} != none ]] && printf 'Repository      : %s\nName            : %s\n' "${TEST_KERNEL_REPO:-sigmaos}" "$2" || exit 1 ;;
   *) exit 1 ;;
 esac
 SH
 stub pacman-conf <<'SH'
 #!/bin/bash
-printf '%s\n' omarchy asahi-alarm core extra alarm
+printf '%s\n' sigmaos asahi-alarm core extra alarm
 SH
 stub sudo <<'SH'
 #!/bin/bash
@@ -79,7 +79,7 @@ stub sudo <<'SH'
 (( ${TEST_SUDO:-1} )) || exit 1
 exec "$@"
 SH
-stub omarchy-apple-silicon-boot-check <<'SH'
+stub sigmaos-apple-silicon-boot-check <<'SH'
 #!/bin/bash
 echo boot-check >>"$TEST_LOG"
 echo "boot-check locale: LC_ALL=${LC_ALL-unset} LANG=${LANG-unset}" >>"$TEST_LOG"
@@ -89,7 +89,7 @@ if (( ${TEST_BOOT_CHECK_STATUS:-0} )); then
 fi
 echo "Apple Silicon boot check: running linux-aurora 7.1.12-2-7-ARCH from aurora-packages-3caea46 (lane=rc)"
 SH
-stub omarchy-mac-limine-active <<'SH'
+stub sigmaos-mac-limine-active <<'SH'
 #!/bin/bash
 exit 0
 SH
@@ -104,9 +104,9 @@ stub systemctl <<'SH'
 case "$*" in
   "--failed --no-legend --plain") printf '%s' "${TEST_FAILED_UNITS:-}" ;;
   "--user --failed --no-legend --plain") printf '%s' "${TEST_FAILED_USER_UNITS:-}" ;;
-  "show -p LoadState --value omarchy-vendor-firmware.service") echo loaded ;;
-  "show -p ActiveState --value omarchy-vendor-firmware.service") echo active ;;
-  "show -p Result --value omarchy-vendor-firmware.service") echo success ;;
+  "show -p LoadState --value sigmaos-vendor-firmware.service") echo loaded ;;
+  "show -p ActiveState --value sigmaos-vendor-firmware.service") echo active ;;
+  "show -p Result --value sigmaos-vendor-firmware.service") echo success ;;
   "is-active speakersafetyd.service") echo active ;;
   *) exit 1 ;;
 esac
@@ -149,7 +149,7 @@ stub snapper <<'SH'
 #!/bin/bash
 printf 'number\n0\n1\n2\n'
 SH
-stub omarchy-migrate <<'SH'
+stub sigmaos-migrate <<'SH'
 #!/bin/bash
 exit 1
 SH
@@ -160,7 +160,7 @@ echo '[{"exe":"/usr/bin/Hyprland","uid":958}]'
 SH
 
 run_check() {
-  TEST_LOG="$test_tmp/calls.log" OMARCHY_HARDWARE_ROOT="$fixture" PATH="$stub_bin:$PATH" \
+  TEST_LOG="$test_tmp/calls.log" SIGMAOS_HARDWARE_ROOT="$fixture" PATH="$stub_bin:$PATH" \
     bash "$TOOLS/mac-check" >"$test_tmp/out" 2>"$test_tmp/err"
 }
 
@@ -176,14 +176,14 @@ before=$(fixture_state)
 run_check || fail "a healthy Mac passes" "$(cat "$test_tmp/out" "$test_tmp/err")"
 for line in \
   "PASS  kernel           running $kver from linux-aurora 7.1.12.aurora2-7" \
-  "PASS  kernel-repo      linux-aurora updates from [omarchy]" \
+  "PASS  kernel-repo      linux-aurora updates from [sigmaos]" \
   "PASS  boot-check       running linux-aurora 7.1.12-2-7-ARCH from aurora-packages-3caea46 (lane=rc)" \
   "PASS  displays         2 active: eDP-1 3456x2160@120, USB-1 3440x1440@60" \
   "PASS  sound-cards      AppleJ416HPAI, AppleJ416" \
   "PASS  default-sink     MacBook Pro J416 Speakers (audio_effect.j416-convolver)" \
   "PASS  snapshots        /.snapshots is a btrfs subvolume holding 2 snapshots" \
   "INFO  release          asahi-quattro-59ee15f6, Aurora lane rc" \
-  "INFO  boot-file        $(file_sha256 "$fixture/boot/efi/EFI/Linux/omarchy_linux-aurora.efi")  /boot/efi/EFI/Linux/omarchy_linux-aurora.efi" \
+  "INFO  boot-file        $(file_sha256 "$fixture/boot/efi/EFI/Linux/sigmaos_linux-aurora.efi")  /boot/efi/EFI/Linux/sigmaos_linux-aurora.efi" \
   "INFO  boot-file        $(file_sha256 "$fixture/boot/efi/m1n1/boot.bin")  /boot/efi/m1n1/boot.bin" \
   "15 passed, 0 failed, 0 warnings, 0 skipped"; do
   grep -Fxq -- "$line" "$test_tmp/out" || fail "healthy report has: $line" "$(cat "$test_tmp/out")"
@@ -206,7 +206,7 @@ for line in \
 done
 pass "failed units, Wi-Fi, boot check and kernel repository are reported as failures"
 
-rm "$fixture/boot/efi/EFI/Linux/omarchy_linux-aurora.efi" "$fixture/boot/efi/limine.conf"
+rm "$fixture/boot/efi/EFI/Linux/sigmaos_linux-aurora.efi" "$fixture/boot/efi/limine.conf"
 run_check && fail "a Limine Mac without its boot files fails"
 grep -Fxq "FAIL  boot-file        no unified kernel image under /boot/efi/EFI/Linux" "$test_tmp/out" || fail "a missing UKI is named" "$(cat "$test_tmp/out")"
 grep -Fxq "FAIL  boot-file        /boot/efi/limine.conf is missing on a limine Mac" "$test_tmp/out" || fail "a missing limine.conf is named" "$(cat "$test_tmp/out")"
@@ -237,7 +237,7 @@ grep -Fq "FAIL  kernel           running 7.1.13-1-ARCH does not belong to an ins
   fail "the kernel check names the running kernel" "$(cat "$test_tmp/out")"
 pass "a kernel that is not the installed package fails"
 
-printf 'format=1\nlane=edge\nreboot_pending=abc:7.1.13-1-ARCH\n' >"$fixture/var/lib/omarchy/apple-silicon-aurora-lane"
+printf 'format=1\nlane=edge\nreboot_pending=abc:7.1.13-1-ARCH\n' >"$fixture/var/lib/sigmaos/apple-silicon-aurora-lane"
 : >"$test_tmp/calls.log"
 run_check || fail "an open switch journal is not a failure" "$(cat "$test_tmp/out")"
 grep -Fq "SKIP  boot-check       a kernel switch journal is open" "$test_tmp/out" || fail "an open journal skips the boot check"

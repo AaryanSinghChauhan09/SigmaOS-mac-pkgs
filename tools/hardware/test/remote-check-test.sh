@@ -13,10 +13,10 @@ tools="$test_tmp/tools"
 stub_bin="$test_tmp/bin"
 remote_tmp="$test_tmp/remote-tmp"
 mkdir -p "$tools" "$stub_bin" "$remote_tmp"
-printf 'export OMARCHY_PATH=/usr/share/omarchy\n' >"$remote_tmp/.bash_profile"
+printf 'export SIGMAOS_PATH=/usr/share/sigmaos\n' >"$remote_tmp/.bash_profile"
 cp "$TOOLS/remote-check" "$tools/remote-check"
 cat >"$tools/mac-check" <<'SH'
-echo "check sees OMARCHY_PATH=${OMARCHY_PATH:-unset}"
+echo "check sees SIGMAOS_PATH=${SIGMAOS_PATH:-unset}"
 exit 3
 SH
 cat >"$stub_bin/ssh" <<'SH'
@@ -35,15 +35,15 @@ TEST_LOG="$test_tmp/ssh.log" REMOTE_TMP="$remote_tmp" PATH="$stub_bin:$PATH" \
 (( status == 3 )) || fail "remote-check exits with the check's status" "status $status: $(cat "$test_tmp/out" "$test_tmp/err")"
 pass "remote-check exits with the check's status"
 
-head -n1 "$test_tmp/out" | grep -Eq '^Hardware check of test-mac from omarchy-mac [^ ]+, [0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2} [+-][0-9]{4}$' ||
+head -n1 "$test_tmp/out" | grep -Eq '^Hardware check of test-mac from sigmaos-mac [^ ]+, [0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2} [+-][0-9]{4}$' ||
   fail "the report is headed by host, revision and time" "$(cat "$test_tmp/out")"
-grep -Fxq "check sees OMARCHY_PATH=/usr/share/omarchy" "$test_tmp/out" || fail "the check gets the login environment" "$(cat "$test_tmp/out")"
+grep -Fxq "check sees SIGMAOS_PATH=/usr/share/sigmaos" "$test_tmp/out" || fail "the check gets the login environment" "$(cat "$test_tmp/out")"
 pass "the check runs from a file through a login shell under a header"
 
 [[ -z $(ls -A "$remote_tmp" | grep -v '^\.' || true) ]] || fail "the copied check is removed from the Mac" "$(ls -A "$remote_tmp")"
 copied=$(sed -n '1p' "$test_tmp/ssh.log")
-[[ $copied == "mktemp /tmp/omarchy-mac-check.XXXXXX" ]] || fail "the check is copied to a fresh temporary file" "$copied"
-grep -Eq "rm -f [^ ]+/omarchy-mac-check\.[A-Za-z0-9]+; exit" "$test_tmp/ssh.log" || fail "the removal targets the copied file" "$(cat "$test_tmp/ssh.log")"
+[[ $copied == "mktemp /tmp/sigmaos-mac-check.XXXXXX" ]] || fail "the check is copied to a fresh temporary file" "$copied"
+grep -Eq "rm -f [^ ]+/sigmaos-mac-check\.[A-Za-z0-9]+; exit" "$test_tmp/ssh.log" || fail "the removal targets the copied file" "$(cat "$test_tmp/ssh.log")"
 pass "the copied check is removed from the Mac"
 
 if bash "$TOOLS/remote-check" >/dev/null 2>&1; then

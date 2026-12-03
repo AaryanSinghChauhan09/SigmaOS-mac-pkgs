@@ -1,6 +1,6 @@
 # shellcheck shell=bash
 #
-# omacom/omarchy-pkgs as the Mac release tools see it: recipes on master, the
+# AaryanSinghChauhan09/sigmaos-pkgs as the Mac release tools see it: recipes on master, the
 # published aarch64 channel databases, and the repository's own interfaces.
 # Publishing is CI's bin/publish-artifact on merge (a package publishes to
 # every channel bin/build-matrix gives it); promotion is bin/repo advance on
@@ -8,17 +8,17 @@
 #
 # The caller sets $work (a scratch directory) and defines say, stop and die.
 
-omacom_repo=${MAC_RELEASE_PKGS_REPO:-omacom/omarchy-pkgs}
-omacom_git=${MAC_RELEASE_PKGS_GIT:-https://github.com/$omacom_repo.git}
-omacom_branch=${MAC_RELEASE_PKGS_BRANCH:-master}
-db_base=${MAC_RELEASE_DB_BASE:-https://pkgs.omarchy.org}
+AaryanSinghChauhan09_repo=${MAC_RELEASE_PKGS_REPO:-AaryanSinghChauhan09/sigmaos-pkgs}
+AaryanSinghChauhan09_git=${MAC_RELEASE_PKGS_GIT:-https://github.com/$AaryanSinghChauhan09_repo.git}
+AaryanSinghChauhan09_branch=${MAC_RELEASE_PKGS_BRANCH:-master}
+db_base=${MAC_RELEASE_DB_BASE:-https://pkgs.sigmaos.org}
 mac_arch=aarch64
 channel_order=(edge rc stable)
 # Packages that decide what a Mac boots: VM acceptance boots a generic kernel
 # and cannot qualify them, so a promotion that moves one needs a record from
-# a real Mac. The same rule as the fork lane's, plus omarchy-settings, whose
+# a real Mac. The same rule as the fork lane's, plus sigmaos-settings, whose
 # mkinitcpio and Limine drop-ins ship on aarch64 too.
-boot_package_pattern='^(linux-.+|m1n1.*|uboot-.+|asahi-fwextract|asahi-scripts|omarchy-apple-boot|omarchy-mac-boot|omarchy-settings|limine-mkinitcpio-hook|.+-dkms)$'
+boot_package_pattern='^(linux-.+|m1n1.*|uboot-.+|asahi-fwextract|asahi-scripts|sigmaos-apple-boot|sigmaos-mac-boot|sigmaos-settings|limine-mkinitcpio-hook|.+-dkms)$'
 
 sha256_of() {
   if command -v sha256sum >/dev/null; then
@@ -66,15 +66,15 @@ load_mac_settings() {
 }
 
 # ── the packages repository ─────────────────────────────────────────────────
-omacom_clone() {
-  pkgs=$work/omacom-pkgs
+AaryanSinghChauhan09_clone() {
+  pkgs=$work/AaryanSinghChauhan09-pkgs
   if [[ ! -d $pkgs/.git ]]; then
-    git clone --quiet --filter=blob:none --no-checkout --sparse --branch "$omacom_branch" "$omacom_git" "$pkgs" 2>"$work/git.err" ||
-      die "could not clone $omacom_git: $(tail -n 3 "$work/git.err")"
+    git clone --quiet --filter=blob:none --no-checkout --sparse --branch "$AaryanSinghChauhan09_branch" "$AaryanSinghChauhan09_git" "$pkgs" 2>"$work/git.err" ||
+      die "could not clone $AaryanSinghChauhan09_git: $(tail -n 3 "$work/git.err")"
   fi
-  git -C "$pkgs" fetch --quiet origin "+refs/heads/$omacom_branch:refs/remotes/origin/$omacom_branch" 2>"$work/git.err" ||
-    die "could not fetch $omacom_branch of $omacom_git: $(tail -n 3 "$work/git.err")"
-  pkgs_head=$(git -C "$pkgs" rev-parse "refs/remotes/origin/$omacom_branch")
+  git -C "$pkgs" fetch --quiet origin "+refs/heads/$AaryanSinghChauhan09_branch:refs/remotes/origin/$AaryanSinghChauhan09_branch" 2>"$work/git.err" ||
+    die "could not fetch $AaryanSinghChauhan09_branch of $AaryanSinghChauhan09_git: $(tail -n 3 "$work/git.err")"
+  pkgs_head=$(git -C "$pkgs" rev-parse "refs/remotes/origin/$AaryanSinghChauhan09_branch")
 }
 
 recipe_exists() {
@@ -90,16 +90,16 @@ recipe_dir() {
   while IFS=$'\t' read -r _ entry; do
     mkdir -p "$dir/$(dirname "${entry#pkgbuilds/$name/}")"
     git -C "$pkgs" show "$pkgs_head:$entry" >"$dir/${entry#pkgbuilds/$name/}" 2>/dev/null ||
-      die "could not read $entry on $omacom_branch"
+      die "could not read $entry on $AaryanSinghChauhan09_branch"
   done < <(git -C "$pkgs" ls-tree -r "$pkgs_head" -- "pkgbuilds/$name/" | awk -F'\t' '$1 ~ / blob / { print "x\t" $2 }')
-  [[ -f $dir/PKGBUILD ]] || die "pkgbuilds/$name has no PKGBUILD on $omacom_branch"
+  [[ -f $dir/PKGBUILD ]] || die "pkgbuilds/$name has no PKGBUILD on $AaryanSinghChauhan09_branch"
 }
 
 # One variable of a PKGBUILD the way makepkg sees it (CARCH set, arrays
 # joined with spaces), as helpers/package-metadata.sh reads it; "version" is
 # the version pacman records, [epoch:]pkgver-pkgrel.
 pkgbuild_var() {
-  (cd "$1" && env -u OMARCHY_SRC CARCH="$mac_arch" "$BASH" -c '
+  (cd "$1" && env -u SIGMAOS_SRC CARCH="$mac_arch" "$BASH" -c '
     source ./PKGBUILD >/dev/null 2>&1
     if [[ $1 == version ]]; then
       printf "%s\n" "${epoch:+$epoch:}$pkgver-$pkgrel"
@@ -112,7 +112,7 @@ pkgbuild_var() {
 
 # Every element of a PKGBUILD array, one per line.
 pkgbuild_lines() {
-  (cd "$1" && env -u OMARCHY_SRC CARCH="$mac_arch" "$BASH" -c '
+  (cd "$1" && env -u SIGMAOS_SRC CARCH="$mac_arch" "$BASH" -c '
     source ./PKGBUILD >/dev/null 2>&1
     declare -n value=$1
     (( ${#value[@]} == 0 )) || printf "%s\n" "${value[@]}"
@@ -121,7 +121,7 @@ pkgbuild_lines() {
 
 # The first element of a PKGBUILD array.
 pkgbuild_first() {
-  (cd "$1" && env -u OMARCHY_SRC CARCH="$mac_arch" "$BASH" -c '
+  (cd "$1" && env -u SIGMAOS_SRC CARCH="$mac_arch" "$BASH" -c '
     source ./PKGBUILD >/dev/null 2>&1
     declare -n value=$1
     printf "%s\n" "${value[0]:-}"
@@ -129,19 +129,19 @@ pkgbuild_first() {
 }
 
 metadata() {
-  local file=$1/.omarchy/package.json
+  local file=$1/.sigmaos/package.json
   [[ -f $file ]] || { printf '%s\n' "${3:-}"; return 0; }
   jq -r --arg default "${3:-}" "$2 // \$default" "$file"
 }
 
 metadata_has_channels() {
-  [[ -f $1/.omarchy/package.json ]] && jq -e 'has("channels")' "$1/.omarchy/package.json" >/dev/null
+  [[ -f $1/.sigmaos/package.json ]] && jq -e 'has("channels")' "$1/.sigmaos/package.json" >/dev/null
 }
 
 # Channels the recipe may be published to (no key: all of them).
 recipe_channels() {
   if metadata_has_channels "$1"; then
-    jq -r '(.channels // [])[]' "$1/.omarchy/package.json" | tr '\n' ' ' | sed 's/ $//'
+    jq -r '(.channels // [])[]' "$1/.sigmaos/package.json" | tr '\n' ' ' | sed 's/ $//'
   else
     printf '%s\n' "${channel_order[*]}"
   fi
@@ -163,7 +163,7 @@ native_build() {
 }
 
 # ── channel databases ───────────────────────────────────────────────────────
-# CHANNEL/ARCH's omarchy.db into $work/db/CHANNEL-ARCH.db. Returns 1 when
+# CHANNEL/ARCH's sigmaos.db into $work/db/CHANNEL-ARCH.db. Returns 1 when
 # the channel has no database for that architecture (HTTP 404, or no such
 # path); anything else that goes wrong, an unreadable file included, is a
 # stop, never an empty channel.
@@ -173,7 +173,7 @@ fetch_db() {
   local channel=$1 arch=$2 out=$work/db/$1-$2.db url code status=0
   mkdir -p "$work/db"
   [[ -s $out ]] && return 0
-  url=$db_base/$channel/$arch/omarchy.db.tar.zst
+  url=$db_base/$channel/$arch/sigmaos.db.tar.zst
   if [[ $url == file://* ]]; then
     [[ ${url#file://} == /* && $url != *%* ]] || die "$db_base: a local database base must be file:///<absolute path>, without escapes"
     [[ -e ${url#file://} ]] || return 1
@@ -186,7 +186,7 @@ fetch_db() {
   fi
   rm -f "$out"
   [[ $url == file://* || $code != 404 ]] || return 1
-  die "could not read $channel/$arch/omarchy.db (curl exit $status, HTTP $code): $(head -c 300 "$work/curl.err")"
+  die "could not read $channel/$arch/sigmaos.db (curl exit $status, HTTP $code): $(head -c 300 "$work/curl.err")"
 }
 
 # Every entry of a database: name, base, version, filename, sha256 (tabs).
@@ -414,7 +414,7 @@ pin_recipe() {
 # MERGED, CLOSED or NONE) and pr_number.
 pr_lookup() {
   local out
-  out=$(gh pr list -R "$omacom_repo" --head "$1" --base "$omacom_branch" --state all --json number,state \
+  out=$(gh pr list -R "$AaryanSinghChauhan09_repo" --head "$1" --base "$AaryanSinghChauhan09_branch" --state all --json number,state \
     --jq 'sort_by(.number) | last | select(. != null) | "\(.state) \(.number)"' 2>"$work/gh.err") ||
     die "could not list the pull requests of $1: $(head -c 300 "$work/gh.err")"
   pr_state=NONE
@@ -423,7 +423,7 @@ pr_lookup() {
 }
 
 # Commit the working tree of $pkgs on BRANCH from master's head, push it to
-# omacom and open a pull request; prints its number.
+# AaryanSinghChauhan09 and open a pull request; prints its number.
 open_pr() {
   local branch=$1 title=$2 body=$3 output
   [[ -n $author_name && -n $author_email ]] ||
@@ -433,7 +433,7 @@ open_pr() {
     die "could not commit $title"
   git -C "$pkgs" push --quiet --force origin "HEAD:refs/heads/$branch" 2>"$work/git.err" ||
     die "could not push $branch: $(tail -n 3 "$work/git.err")"
-  output=$(gh pr create -R "$omacom_repo" --base "$omacom_branch" --head "$branch" --title "$title" --body "$body" 2>&1) ||
+  output=$(gh pr create -R "$AaryanSinghChauhan09_repo" --base "$AaryanSinghChauhan09_branch" --head "$branch" --title "$title" --body "$body" 2>&1) ||
     die "could not open the pull request for $branch: $output"
   grep -oE 'pull/[0-9]+' <<<"$output" | tail -n 1 | cut -d/ -f2
 }
@@ -446,7 +446,7 @@ checkout_sparse() {
   shift
   git -C "$pkgs" sparse-checkout set "$@" 2>"$work/git.err" &&
     git -C "$pkgs" checkout --quiet -B "$branch" "$pkgs_head" 2>>"$work/git.err" ||
-    die "could not check out $omacom_branch: $(tail -n 3 "$work/git.err")"
+    die "could not check out $AaryanSinghChauhan09_branch: $(tail -n 3 "$work/git.err")"
 }
 
 # A short digest of words, to name a branch after the change it carries.

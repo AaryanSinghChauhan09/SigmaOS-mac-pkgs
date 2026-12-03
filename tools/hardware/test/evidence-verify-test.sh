@@ -27,7 +27,7 @@ reset_evidence() {
     "$(wc -c <"$artifact_source" | tr -d ' ')" "$(file_sha256 "$artifact_source")" "$commit" >"$evidence/artifacts.tsv"
 }
 verify() {
-  OMARCHY_EVIDENCE_DIR="$evidence" bash "$TOOLS/evidence-verify" "$@" >"$test_tmp/out" 2>&1
+  SIGMAOS_EVIDENCE_DIR="$evidence" bash "$TOOLS/evidence-verify" "$@" >"$test_tmp/out" 2>&1
 }
 
 reset_evidence

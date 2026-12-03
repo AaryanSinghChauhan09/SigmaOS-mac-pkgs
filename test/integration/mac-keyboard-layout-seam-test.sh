@@ -70,7 +70,7 @@ pass "the boot image check finds the Danish keymap and XKB symbols, and catches 
 home=$tmpdir/home
 mkdir -p "$home/.config"
 cp -R "$ROOT/config/hypr" "$home/.config/hypr"
-desktop=$(HOME="$home" XDG_CONFIG_HOME="$home/.config" XDG_STATE_HOME="$home/.local/state" OMARCHY_PATH="$ROOT" \
+desktop=$(HOME="$home" XDG_CONFIG_HOME="$home/.config" XDG_STATE_HOME="$home/.local/state" SIGMAOS_PATH="$ROOT" \
   VCONSOLE="$tmpdir/vconsole.conf" lua - <<'LUA'
 local real_open = io.open
 io.open = function(path, mode)

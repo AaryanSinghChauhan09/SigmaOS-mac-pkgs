@@ -7,7 +7,7 @@ source "$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)/base-test.sh"
 harness="$ROOT/tools/acceptance/mac-image/run"
 test_tmp=$(mktemp -d)
 trap 'rm -rf "$test_tmp"' EXIT
-unset "${!OMARCHY_VM_@}"
+unset "${!SIGMAOS_VM_@}"
 
 # A host that is not an aarch64 KVM host: a run that gets past its arguments
 # stops at the first host check.
@@ -46,7 +46,7 @@ expect_refusal "--image and --payload are exclusive" --image "$test_tmp" --paylo
 expect_refusal "--lane is read from IMAGE with --image" --image "$test_tmp" --lane rc
 expect_refusal "--scenario needs a name" --image "$test_tmp" --scenario
 expect_refusal "Unknown option: --release" --release mac-image-10-rc
-OMARCHY_VM_RUN_ID="../x" expect_refusal "OMARCHY_VM_RUN_ID must be" --image "$test_tmp"
+SIGMAOS_VM_RUN_ID="../x" expect_refusal "SIGMAOS_VM_RUN_ID must be" --image "$test_tmp"
 pass "bad scenarios, inputs and run IDs are refused before the host is checked"
 
 for selection in fresh-install all "update,snapshot-restore" second-boot; do
@@ -56,7 +56,7 @@ done
 pass "valid selections reach the host checks, and a refused host keeps no state"
 
 # The cases that wait for an entrypoint probe the paths their skip reasons name.
-for path in /usr/lib/omarchy/mac-boot/update-verify /etc/boot/hooks/pre.d/04-omarchy-mac-snapshot-check /usr/lib/omarchy/mac-boot/reset-prepare; do
+for path in /usr/lib/sigmaos/mac-boot/update-verify /etc/boot/hooks/pre.d/04-sigmaos-mac-snapshot-check /usr/lib/sigmaos/mac-boot/reset-prepare; do
   [[ $(grep -Fc -- "$path" "$harness") -ge 2 ]] || fail "$path is both probed and named in its skip reason"
 done
 pass "each entrypoint case probes the path its skip reason names"
@@ -84,14 +84,14 @@ console_log() {
   for prompt in "$@"; do printf '%s\n' "$prompt"; done
 }
 
-console_log 'Hostname> ' 'Timezone' 'Does this look right?' 'omarchy login: ' >"$test_tmp/new.log"
+console_log 'Hostname> ' 'Timezone' 'Does this look right?' 'sigmaos login: ' >"$test_tmp/new.log"
 : >"$test_tmp/sent"
 run_owner_setup "$test_tmp/new.log" || fail "owner setup without the git identity prompts finishes" "$(cat "$test_tmp/out")"
 grep -q 'Full name\|Email address' "$test_tmp/sent" && fail "owner setup without the git identity prompts answers none" "$(cat "$test_tmp/sent")"
 [[ $(grep -Fxc '\r|Hostname> ' "$test_tmp/sent") == 1 ]] || fail "owner setup keeps the default hostname" "$(cat "$test_tmp/sent")"
 pass "owner setup without the git identity prompts keeps every default"
 
-console_log 'Full name> ' 'Email address> ' 'Hostname> ' 'Timezone' 'Does this look right?' 'omarchy login: ' >"$test_tmp/old.log"
+console_log 'Full name> ' 'Email address> ' 'Hostname> ' 'Timezone' 'Does this look right?' 'sigmaos login: ' >"$test_tmp/old.log"
 : >"$test_tmp/sent"
 run_owner_setup "$test_tmp/old.log" || fail "owner setup with the git identity prompts finishes" "$(cat "$test_tmp/out")"
 for prompt in 'Full name> ' 'Email address> ' 'Hostname> '; do
@@ -99,14 +99,14 @@ for prompt in 'Full name> ' 'Email address> ' 'Hostname> '; do
 done
 pass "owner setup with the git identity prompts skips name and email and keeps the default hostname"
 
-language_step=$'Language\n' console_log 'Hostname> ' 'Timezone' 'Does this look right?' 'omarchy login: ' >"$test_tmp/language.log"
+language_step=$'Language\n' console_log 'Hostname> ' 'Timezone' 'Does this look right?' 'sigmaos login: ' >"$test_tmp/language.log"
 : >"$test_tmp/sent"
 run_owner_setup "$test_tmp/language.log" || fail "owner setup that asks for the language first finishes" "$(cat "$test_tmp/out")"
 [[ $(grep -Fxc '\r|Language' "$test_tmp/sent") == 1 ]] || fail "owner setup keeps the default language once" "$(cat "$test_tmp/sent")"
 [[ $(grep -Fxc '\r|Select keyboard layout' "$test_tmp/sent") == 1 ]] || fail "owner setup then keeps the default keyboard" "$(cat "$test_tmp/sent")"
 pass "owner setup that asks for the language first keeps the default language and keyboard"
 
-language_step=$'Language\n' timezone_step=$'Timezone\n' console_log 'Does this look right?' 'omarchy login: ' >"$test_tmp/account.log"
+language_step=$'Language\n' timezone_step=$'Timezone\n' console_log 'Does this look right?' 'sigmaos login: ' >"$test_tmp/account.log"
 : >"$test_tmp/sent"
 run_owner_setup "$test_tmp/account.log" || fail "owner setup that asks for the timezone first and no hostname finishes" "$(cat "$test_tmp/out")"
 for prompt in Language 'Select keyboard layout' Timezone 'Does this look right?'; do
@@ -115,7 +115,7 @@ done
 grep -q 'Hostname\|Full name' "$test_tmp/sent" && fail "owner setup without a hostname prompt answers none" "$(cat "$test_tmp/sent")"
 pass "owner setup that asks for the timezone first and generates the hostname keeps every default"
 
-console_log 'Full name> ' 'Hostname> ' 'Timezone' 'Does this look right?' 'omarchy login: ' >"$test_tmp/broken.log"
+console_log 'Full name> ' 'Hostname> ' 'Timezone' 'Does this look right?' 'sigmaos login: ' >"$test_tmp/broken.log"
 : >"$test_tmp/sent"
 ! run_owner_setup "$test_tmp/broken.log" || fail "owner setup with a full name but no email fails"
 grep -Fq 'Email address> ' "$test_tmp/out" || fail "owner setup names the missing Email address> prompt" "$(cat "$test_tmp/out")"

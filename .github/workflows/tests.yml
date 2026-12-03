@@ -33,7 +33,7 @@ jobs:
       - name: Package code decides platforms without the CPU architecture
         run: .github/scripts/check-architecture-gates
 
-      - name: Only a release bump changes omarchy-mac's version
+      - name: Only a release bump changes sigmaos-mac's version
         run: .github/scripts/check-version-bump
 
       - name: Upstream's copies of the boot drop-ins still match (warning only)
@@ -46,17 +46,17 @@ jobs:
     env:
       ARCH_IMAGE: archlinux:base-devel@sha256:8745817f349ed24373341ddb92776209eeec3f0364ea48f7f645ac5800d30a50
     steps:
-      - name: Check out omarchy-mac-pkgs
+      - name: Check out sigmaos-mac-pkgs
         uses: actions/checkout@v7
         with:
-          path: omarchy-mac-pkgs
+          path: sigmaos-mac-pkgs
           fetch-depth: 0
           persist-credentials: false
 
       - name: Read the pinned runtime
         id: runtime
         run: |
-          read -r repository commit < <(sed -e 's/#.*//' -e '/^[[:space:]]*$/d' omarchy-mac-pkgs/test/integration/runtime)
+          read -r repository commit < <(sed -e 's/#.*//' -e '/^[[:space:]]*$/d' sigmaos-mac-pkgs/test/integration/runtime)
           echo "repository=$repository" >>"$GITHUB_OUTPUT"
           echo "commit=$commit" >>"$GITHUB_OUTPUT"
 
@@ -72,7 +72,7 @@ jobs:
         id: arch
         run: |
           docker run -d --init --name arch \
-            -v "$GITHUB_WORKSPACE:/work" -w /work/omarchy-mac-pkgs \
+            -v "$GITHUB_WORKSPACE:/work" -w /work/sigmaos-mac-pkgs \
             "$ARCH_IMAGE" sleep infinity
           docker exec arch pacman -Syu --noconfirm --needed \
             git jq lua python python-yaml nodejs npm ripgrep shellcheck imagemagick ffmpeg kitty \
@@ -84,11 +84,11 @@ jobs:
         if: ${{ !cancelled() && steps.arch.outcome == 'success' }}
         run: |
           status=0
-          for package in omarchy-mac-pkgs/*/; do
+          for package in sigmaos-mac-pkgs/*/; do
             package=$(basename "$package")
-            [[ -x omarchy-mac-pkgs/$package/install && -x omarchy-mac-pkgs/$package/test/all ]] || continue
+            [[ -x sigmaos-mac-pkgs/$package/install && -x sigmaos-mac-pkgs/$package/test/all ]] || continue
             echo "::group::$package"
-            if ! docker exec -u tester -e HOME=/home/tester -e OMARCHY_TEST_RUNTIME=/work/runtime arch "$package/test/all"; then
+            if ! docker exec -u tester -e HOME=/home/tester -e SIGMAOS_TEST_RUNTIME=/work/runtime arch "$package/test/all"; then
               status=1
               echo "::error::$package suite failed"
             fi
@@ -99,7 +99,7 @@ jobs:
       - name: Integration suite
         if: ${{ !cancelled() && steps.arch.outcome == 'success' }}
         run: |
-          docker exec -u tester -e HOME=/home/tester -e OMARCHY_TEST_RUNTIME=/work/runtime \
+          docker exec -u tester -e HOME=/home/tester -e SIGMAOS_TEST_RUNTIME=/work/runtime \
             arch test/integration/all
 
       # hardware/test/all and release/test/fork-parity also fail on quattro-upstream,
@@ -108,7 +108,7 @@ jobs:
         if: ${{ !cancelled() && steps.arch.outcome == 'success' }}
         run: |
           for suite in tools/acceptance/test/mac-image-run-test.sh tools/acceptance/test/asahi-fresh-run-test.sh \
-            tools/release/test/omacom-lane tools/release/test/candidate-set; do
+            tools/release/test/AaryanSinghChauhan09-lane tools/release/test/candidate-set; do
             echo "::group::$suite"
             docker exec -u tester -e HOME=/home/tester arch bash "$suite"
             echo "::endgroup::"

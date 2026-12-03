@@ -1,5 +1,5 @@
 #!/bin/bash
-# omarchy update's boot verification running omarchy-mac-boot's real update-verify
+# sigmaos update's boot verification running sigmaos-mac-boot's real update-verify
 # on a fixture Limine Mac: a coherent chain passes, an incoherent one fails the update.
 
 set -euo pipefail
@@ -7,34 +7,34 @@ set -euo pipefail
 source "$(dirname -- "${BASH_SOURCE[0]}")/runtime-test.sh"
 source "$BOOT/test/fixtures/limine-mac.sh"
 
-require_platform_fixtures "omarchy update's boot checks on platform fixtures"
+require_platform_fixtures "sigmaos update's boot checks on platform fixtures"
 require_command gzip
 require_command b2sum
 
-# omarchy update runs inside the runtime's sudo boundary fixture, as upstream's
+# sigmaos update runs inside the runtime's sudo boundary fixture, as upstream's
 # update-boot-verify test runs it: every step but its boot check is a stub, and
-# the boot check runs the real omarchy-update-boot, dispatcher and detector.
-source "$OMARCHY_TEST_RUNTIME/test/shell.d/fixtures/sudo-boundary-test.sh"
-copy_boundary_file bin/omarchy-update
-rm "$SUDO_TEST_ROOT/bin/omarchy-update-boot"
-for command in omarchy-update-boot omarchy-lifecycle-dispatch omarchy-hw-platform; do
+# the boot check runs the real sigmaos-update-boot, dispatcher and detector.
+source "$SIGMAOS_TEST_RUNTIME/test/shell.d/fixtures/sudo-boundary-test.sh"
+copy_boundary_file bin/sigmaos-update
+rm "$SUDO_TEST_ROOT/bin/sigmaos-update-boot"
+for command in sigmaos-update-boot sigmaos-lifecycle-dispatch sigmaos-hw-platform; do
   ln -sfn "$ROOT/bin/$command" "$SUDO_TEST_ROOT/bin/$command"
 done
-export OMARCHY_UPDATE_LOGGED=1
+export SIGMAOS_UPDATE_LOGGED=1
 
 tmp=$boundary_tmp/mac-update
 mkdir -p "$tmp"
 fake_platform "$tmp/aarch64-apple" "$(runtime_platform aarch64-apple)"
 
-# omarchy update -y on platform $1, with the boot package's entrypoints in the
+# sigmaos update -y on platform $1, with the boot package's entrypoints in the
 # lifecycle root $2. The update's PATH is fixed, so uname goes beside the stubs.
 run_update() {
   local platform=$1 lifecycle=$2
   reset_boundary
   cp "$tmp/$platform/bin/uname" "$SUDO_TEST_ROOT/bin/uname"
   status=0
-  OMARCHY_PROC_ROOT="$tmp/$platform/proc" OMARCHY_LIFECYCLE_ROOT="$lifecycle" \
-    "$SUDO_TEST_ROOT/bin/omarchy-update" -y >"$tmp/out" 2>"$tmp/err" || status=$?
+  SIGMAOS_PROC_ROOT="$tmp/$platform/proc" SIGMAOS_LIFECYCLE_ROOT="$lifecycle" \
+    "$SUDO_TEST_ROOT/bin/sigmaos-update" -y >"$tmp/out" 2>"$tmp/err" || status=$?
 }
 
 ran() {
@@ -42,14 +42,14 @@ ran() {
 }
 
 reboot_offered() {
-  ran 'omarchy-update-restart --reboot-only'
+  ran 'sigmaos-update-restart --reboot-only'
 }
 
-# omarchy-mac-boot's own update-verify, on the fixture Mac. The dispatcher runs
+# sigmaos-mac-boot's own update-verify, on the fixture Mac. The dispatcher runs
 # entrypoints with an empty environment, so this one puts the fixture's back
 # before it runs the real entrypoint and boot check. $1 is the running kernel.
 mac_boot_package() {
-  local lifecycle=$tmp/mac-boot entrypoint=$tmp/mac-boot/usr/lib/omarchy/mac-boot/update-verify
+  local lifecycle=$tmp/mac-boot entrypoint=$tmp/mac-boot/usr/lib/sigmaos/mac-boot/update-verify
   rm -rf "$lifecycle"
   mkdir -p "${entrypoint%/*}"
   {
@@ -62,7 +62,7 @@ mac_boot_package() {
 }
 
 
-# omarchy-mac-boot's update-verify on a Limine Mac, end to end.
+# sigmaos-mac-boot's update-verify on a Limine Mac, end to end.
 limine_mac_init "$tmp/mac"
 limine_mac
 mac_boot_package
@@ -83,7 +83,7 @@ blocked() {
   run_update aarch64-apple "$tmp/mac-boot"
   (( status == 1 )) || fail "apple: $description fails the update" "status $status: $(cat "$tmp/err")"
   ! reboot_offered || fail "apple: $description offers no reboot"
-  ran 'omarchy-update-stay-awake stop' || fail "apple: $description still releases Stay Awake" "$(cat "$SUDO_TEST_LOG")"
+  ran 'sigmaos-update-stay-awake stop' || fail "apple: $description still releases Stay Awake" "$(cat "$SUDO_TEST_LOG")"
   grep -Fq "$reason" "$tmp/err" || fail "apple: $description is explained" "$(cat "$tmp/err")"
   grep -Fq "do not reboot yet" "$tmp/err" && grep -Fq "The update is not finished" "$tmp/err" ||
     fail "apple: $description says the update is not finished and not to reboot" "$(cat "$tmp/err")"
@@ -98,13 +98,13 @@ printf 'm1n1 stage 2 from the previous m1n1-aurora\n' >"$tmp/m1n1.bin"
 limine_mac_boot_bin "$tmp/m1n1.bin" "${mac_dtbs[@]}"
 blocked "a stale m1n1" "m1n1/boot.bin on the system ESP (/boot/efi) is not m1n1"
 limine_mac
-rm "$mac_esp/EFI/Linux/omarchy_linux-aurora.efi"
-blocked "a missing UKI" "/boot/efi/EFI/Linux/omarchy_linux-aurora.efi (the Limine UKI) is missing"
+rm "$mac_esp/EFI/Linux/sigmaos_linux-aurora.efi"
+blocked "a missing UKI" "/boot/efi/EFI/Linux/sigmaos_linux-aurora.efi (the Limine UKI) is missing"
 pass "apple: a wrong device tree, a stale m1n1 or a missing UKI fails the update, explained, with no reboot offered"
 
 # The owner marker lets the update finish with a reboot even if the check fails.
 owner_update() {
-  local expected="Skipping boot verification: /etc/omarchy-mac-boot/owner-boot-chain is present; the owner manages this boot chain."
+  local expected="Skipping boot verification: /etc/sigmaos-mac-boot/owner-boot-chain is present; the owner manages this boot chain."
   if [[ -n ${1:-} ]]; then
     expected+=$'\n'"The packaged check would fail: $1. Remove the file to have updates verify again."
   fi
@@ -118,11 +118,11 @@ owner_update() {
 }
 
 limine_mac
-mkdir -p "$mac_root/etc/omarchy-mac-boot"
-: >"$mac_root/etc/omarchy-mac-boot/owner-boot-chain"
+mkdir -p "$mac_root/etc/sigmaos-mac-boot"
+: >"$mac_root/etc/sigmaos-mac-boot/owner-boot-chain"
 owner_update
 pass "apple: a passing check with the owner marker prints only the skip line and offers the reboot"
 
-rm "$mac_esp/EFI/Linux/omarchy_linux-aurora.efi"
-owner_update "/boot/efi/EFI/Linux/omarchy_linux-aurora.efi (the Limine UKI) is missing"
+rm "$mac_esp/EFI/Linux/sigmaos_linux-aurora.efi"
+owner_update "/boot/efi/EFI/Linux/sigmaos_linux-aurora.efi (the Limine UKI) is missing"
 pass "apple: a failing check with the owner marker prints one advisory and offers the reboot"

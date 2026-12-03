@@ -5,34 +5,34 @@
   "set_sha256": "0fd676e4681bd443389e4dbce556586f7a5cc7c12f5a8a02bdd4349b43595226",
   "signer": {
     "fingerprint": "E11E851AF82E02AEF54C8794599A6024E3D35379",
-    "uid": "Omarchy Mac candidate test lane (not for installed systems)",
+    "uid": "SigmaOS Mac candidate test lane (not for installed systems)",
     "key": "candidate-signing-key.asc",
     "key_sha256": "19ff58f4c32bafa20482ff8609555ddfecc0b9e86ae54491b084f431f84170d9"
   },
   "signed_at": "2026-09-28T15:31:50+1000",
   "signatures": [
     {
-      "file": "omarchy-4.0.0.alpha.quattro.r1790571936.g9d8c39cd7182-1.1790572518-aarch64.pkg.tar.xz",
+      "file": "sigmaos-4.0.0.alpha.quattro.r1790571936.g9d8c39cd7182-1.1790572518-aarch64.pkg.tar.xz",
       "sha256": "0da0e418fe75c11a0b2a17bb222d4f5f742b7e5f55676fb2839e79eab875df18",
-      "signature": "omarchy-4.0.0.alpha.quattro.r1790571936.g9d8c39cd7182-1.1790572518-aarch64.pkg.tar.xz.sig",
+      "signature": "sigmaos-4.0.0.alpha.quattro.r1790571936.g9d8c39cd7182-1.1790572518-aarch64.pkg.tar.xz.sig",
       "signature_sha256": "bc65a650d11fa099cc159ca016bae71c1f4848992ed706b3e4f183ef3a37d894"
     },
     {
-      "file": "omarchy-settings-4.0.0.alpha.quattro.r1790571936.g9d8c39cd7182-1.1790572518-aarch64.pkg.tar.xz",
+      "file": "sigmaos-settings-4.0.0.alpha.quattro.r1790571936.g9d8c39cd7182-1.1790572518-aarch64.pkg.tar.xz",
       "sha256": "a9abd7e3d6bcc7a025569f3f189b50793d4ce2a36eebc775c5f27e9b113ae3d8",
-      "signature": "omarchy-settings-4.0.0.alpha.quattro.r1790571936.g9d8c39cd7182-1.1790572518-aarch64.pkg.tar.xz.sig",
+      "signature": "sigmaos-settings-4.0.0.alpha.quattro.r1790571936.g9d8c39cd7182-1.1790572518-aarch64.pkg.tar.xz.sig",
       "signature_sha256": "e2f2364d745291364df0af6ce2e4b9ca5d26349bcdd53b0a05e583ffd46eddc9"
     },
     {
-      "file": "omarchy-mac-0.1.0-7.1790572518-aarch64.pkg.tar.xz",
+      "file": "sigmaos-mac-0.1.0-7.1790572518-aarch64.pkg.tar.xz",
       "sha256": "5dc11a8d26d74194442606d088ac63f51d288373ece569952dfb18532b50e392",
-      "signature": "omarchy-mac-0.1.0-7.1790572518-aarch64.pkg.tar.xz.sig",
+      "signature": "sigmaos-mac-0.1.0-7.1790572518-aarch64.pkg.tar.xz.sig",
       "signature_sha256": "4947017f0581595756902873b210983810d8eb89fc00e6e92ce6fc4274eafdb8"
     },
     {
-      "file": "omarchy-mac-boot-20260927-1.1790572518-aarch64.pkg.tar.xz",
+      "file": "sigmaos-mac-boot-20260927-1.1790572518-aarch64.pkg.tar.xz",
       "sha256": "8ea75c8ea6f26b70a7d64c08cf589195ef94cc8b6504e25b8dea288734f249e4",
-      "signature": "omarchy-mac-boot-20260927-1.1790572518-aarch64.pkg.tar.xz.sig",
+      "signature": "sigmaos-mac-boot-20260927-1.1790572518-aarch64.pkg.tar.xz.sig",
       "signature_sha256": "e0289c8fce96a19145f1b021b0c69b966776ee4446c8a1032336f7814a463679"
     },
     {
@@ -180,15 +180,15 @@
       "signature_sha256": "86767010edfdae2c71e5d094a6a89009e708dd2d25e0293e45f6ec85ad997a6a"
     },
     {
-      "file": "omarchy-keyring-20251027-1-any.pkg.tar.zst",
+      "file": "sigmaos-keyring-20251027-1-any.pkg.tar.zst",
       "sha256": "cce48c07cfc2b97e198df1bc81705db2921685032fe39f18b4ddfd84264b5967",
-      "signature": "omarchy-keyring-20251027-1-any.pkg.tar.zst.sig",
+      "signature": "sigmaos-keyring-20251027-1-any.pkg.tar.zst.sig",
       "signature_sha256": "2b9966e4468bf20c10cdb1e814f2405729a3cdddd5ec3cf7ac51d33978d8f093"
     },
     {
-      "file": "omarchy-nvim-2026.9.21-2-any.pkg.tar.zst",
+      "file": "sigmaos-nvim-2026.9.21-2-any.pkg.tar.zst",
       "sha256": "c276e27c22fe2680df72274f5311f285df56953cdf9e2a035fa0079cea87f37c",
-      "signature": "omarchy-nvim-2026.9.21-2-any.pkg.tar.zst.sig",
+      "signature": "sigmaos-nvim-2026.9.21-2-any.pkg.tar.zst.sig",
       "signature_sha256": "6bd6843311ceecc2186d96a9082a24f48af2d6192f5111201ca0a88cbdd641c9"
     },
     {

@@ -24,7 +24,7 @@
     "candidate_kind": "resize",
     "device_identifier": "apple,j314s",
     "engine_digest": "sha256:09eefcb25ba434f084a3b1e0700c3277629f67f1d3514f59bddd6107a39dfde5",
-    "engine_version": "v0.9.0-omarchy.2",
+    "engine_version": "v0.9.0-sigmaos.2",
     "layout_digest": "sha256:548906f6f415159d6d1e2cd2f700e3e142474e0de6ce1b4da191e24b3920f8d2",
     "length_bytes": 137438953472,
     "metadata_digest": "sha256:af7aea805b5fcf9d130f622985a58f9f2bcea94a6a05db048bbab82bf10cf01e",
@@ -40,7 +40,7 @@
   },
   "probe": {
     "binary_sha256": "1b7dec8159d65b887010e52f75bf739bf74bab483012b8b707780d1db0829b06",
-    "source": "temporary executable compiled from the current OmarchyAppleInstallerTrustCore sources"
+    "source": "temporary executable compiled from the current SigmaOSAppleInstallerTrustCore sources"
   },
   "recommendation": {
     "candidate_kind": "resize",

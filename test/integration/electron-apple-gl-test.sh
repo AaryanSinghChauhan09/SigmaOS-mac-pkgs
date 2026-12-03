@@ -1,5 +1,5 @@
 #!/bin/bash
-# omarchy-mac's Electron GL setup, run as the runtime's user hardware setup runs it
+# sigmaos-mac's Electron GL setup, run as the runtime's user hardware setup runs it
 # on an Apple Silicon Mac without a render GPU.
 
 set -euo pipefail
@@ -13,8 +13,8 @@ dri="$test_tmp/dri"
 mkdir -p "$dri"
 
 grep -Fq 'user/platform-setup.sh' "$ROOT/install/user/all.sh" && [[ -x $MAC/lib/electron-desktop-entries ]] ||
-  fail "Apple Electron GL setup runs during user hardware setup, through omarchy-mac"
-pass "Apple Electron GL setup runs during user hardware setup, through omarchy-mac"
+  fail "Apple Electron GL setup runs during user hardware setup, through sigmaos-mac"
+pass "Apple Electron GL setup runs during user hardware setup, through sigmaos-mac"
 
 compatible="$test_tmp/compatible"
 printf 'apple,j613\0apple,t8122\n' >"$compatible"
@@ -25,24 +25,24 @@ rm -f "$dri/renderD128"
 
 apple_stub="$test_tmp/apple-stub"
 mkdir -p "$apple_stub"
-cat >"$apple_stub/omarchy-hw-apple-silicon" <<'SH'
+cat >"$apple_stub/sigmaos-hw-apple-silicon" <<'SH'
 #!/bin/bash
-[[ -f ${OMARCHY_DEVICE_TREE_COMPATIBLE:-} ]] && grep -qi apple "$OMARCHY_DEVICE_TREE_COMPATIBLE"
+[[ -f ${SIGMAOS_DEVICE_TREE_COMPATIBLE:-} ]] && grep -qi apple "$SIGMAOS_DEVICE_TREE_COMPATIBLE"
 SH
-cat >"$apple_stub/omarchy-hw-platform" <<'SH'
+cat >"$apple_stub/sigmaos-hw-platform" <<'SH'
 #!/bin/bash
-if omarchy-hw-apple-silicon; then echo aarch64-apple; else echo x86; fi
+if sigmaos-hw-apple-silicon; then echo aarch64-apple; else echo x86; fi
 SH
-chmod +x "$apple_stub/omarchy-hw-apple-silicon" "$apple_stub/omarchy-hw-platform"
+chmod +x "$apple_stub/sigmaos-hw-apple-silicon" "$apple_stub/sigmaos-hw-platform"
 
 run_apple_gl() {
   HOME="$test_tmp/home" \
     PATH="$apple_stub:$ROOT/bin:$PATH" \
-    OMARCHY_DEVICE_TREE_COMPATIBLE="$compatible" \
-    OMARCHY_DRI_PATH="$dri" \
-    OMARCHY_CHROMIUM_BIN=/dev/null/missing \
-    OMARCHY_1PASSWORD_BIN=/dev/null/missing \
-    OMARCHY_CURSOR_BIN=/dev/null/missing \
+    SIGMAOS_DEVICE_TREE_COMPATIBLE="$compatible" \
+    SIGMAOS_DRI_PATH="$dri" \
+    SIGMAOS_CHROMIUM_BIN=/dev/null/missing \
+    SIGMAOS_1PASSWORD_BIN=/dev/null/missing \
+    SIGMAOS_CURSOR_BIN=/dev/null/missing \
     "$MAC/lib/electron-desktop-entries"
 }
 

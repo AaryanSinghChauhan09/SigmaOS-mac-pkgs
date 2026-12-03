@@ -1,0 +1,27 @@
+# Finishes a Mac image the first time it boots: consume the app's install.conf,
+# run deferred hardware steps, then hand off to owner provisioning. Log lines go
+# to the journal and progress to the splash, which stays up until first boot is
+# done (plymouth-quit waits for it); the script takes tty1 only for its failure
+# screen (plymouth quits there).
+[Unit]
+Description=SigmaOS first boot: finish this Mac's image, then owner setup
+ConditionPathExists=/var/lib/sigmaos/mac-first-boot/pending
+After=systemd-user-sessions.service sigmaos-vendor-firmware.service
+After=sigmaos-first-boot.service
+Before=getty@tty1.service
+Conflicts=getty@tty1.service
+Conflicts=sigmaos-first-boot.service
+
+[Service]
+Type=oneshot
+Environment=SIGMAOS_PATH=/usr/share/sigmaos
+Environment=PATH=/usr/share/sigmaos/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin
+ExecStart=/usr/lib/sigmaos/mac-first-boot/sigmaos-mac-first-boot
+Restart=no
+TimeoutStartSec=infinity
+StandardInput=null
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target

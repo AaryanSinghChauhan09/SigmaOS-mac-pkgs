@@ -32,15 +32,15 @@ Exec={real.as_posix().replace(' ', '-')} --incognito %U
 Exec=env SPECIAL=yes chromium %U
 '''
   vendor.write_text(original)
-  env = dict(os.environ, HOME=str(home), OMARCHY_PATH=str(root), PATH=f'{bind}:{root}/bin:' + os.environ['PATH'],
-             OMARCHY_ELECTRON_GL_BIND_DIR=str(bind), OMARCHY_CHROMIUM_BIN=str(real),
-             OMARCHY_CHROMIUM_DESKTOP=str(vendor), OMARCHY_1PASSWORD_BIN='/absent',
-             OMARCHY_CURSOR_BIN='/absent',
-             OMARCHY_DRI_PATH=str(tmp / 'dri'))
-  apple = bind / 'omarchy-hw-apple-silicon'
+  env = dict(os.environ, HOME=str(home), SIGMAOS_PATH=str(root), PATH=f'{bind}:{root}/bin:' + os.environ['PATH'],
+             SIGMAOS_ELECTRON_GL_BIND_DIR=str(bind), SIGMAOS_CHROMIUM_BIN=str(real),
+             SIGMAOS_CHROMIUM_DESKTOP=str(vendor), SIGMAOS_1PASSWORD_BIN='/absent',
+             SIGMAOS_CURSOR_BIN='/absent',
+             SIGMAOS_DRI_PATH=str(tmp / 'dri'))
+  apple = bind / 'sigmaos-hw-apple-silicon'
   apple.write_text('#!/bin/bash\nexit 0\n')
   apple.chmod(0o755)
-  platform = bind / 'omarchy-hw-platform'
+  platform = bind / 'sigmaos-hw-platform'
   platform.write_text('#!/bin/bash\necho aarch64-apple\n')
   platform.chmod(0o755)
   sentinel = tmp / 'forbidden'
@@ -52,8 +52,8 @@ Exec=env SPECIAL=yes chromium %U
     result = subprocess.run(args, env=env, capture_output=True, text=True)
     assert result.returncode == status, (args, result.returncode, result.stderr)
     return result
-  wrap = str(root / 'bin/omarchy-cmd-electron-gl-wrap')
-  # omarchy-mac's user and system halves of the Electron wrapping.
+  wrap = str(root / 'bin/sigmaos-cmd-electron-gl-wrap')
+  # sigmaos-mac's user and system halves of the Electron wrapping.
   leaf = '"$MAC/lib/electron-desktop-entries"'
   system = '"$MAC/lib/electron-launchers"'
   if not os.path.exists(wrap):
@@ -69,13 +69,13 @@ Exec=env SPECIAL=yes chromium %U
   partial = tmp / 'partial-runtime'
   partial.mkdir()
   for helper in (root / 'bin').iterdir():
-    if helper.name != 'omarchy-cmd-desktop-exec-repair':
+    if helper.name != 'sigmaos-cmd-desktop-exec-repair':
       (partial / helper.name).symlink_to(helper)
   full_path = env['PATH']
   env['PATH'] = full_path.replace(f'{root}/bin:', f'{partial}:')
   run(['bash', '-euo', 'pipefail', '-c', system])
   assert (bind / 'chromium').exists()
-  assert 'runtime has no omarchy-cmd-desktop-exec-repair' in run(['bash', '-euo', 'pipefail', '-c', leaf]).stderr
+  assert 'runtime has no sigmaos-cmd-desktop-exec-repair' in run(['bash', '-euo', 'pipefail', '-c', leaf]).stderr
   assert not (home / '.local/share/applications').exists() and not sentinel.exists()
   env['PATH'] = full_path
   (bind / 'chromium').unlink()
@@ -141,7 +141,7 @@ Exec=env SPECIAL=yes chromium %U
   valid = tmp / 'valid.desktop'
   valid.write_text(f'[Desktop Entry]\nType=Application\nName=Spaced path\nExec="{real}" %U\nTryExec={real}\n')
   assert resolves(valid), 'native resolver accepts the original unquoted TryExec path'
-  repair = str(root / 'bin/omarchy-cmd-desktop-exec-repair')
+  repair = str(root / 'bin/sigmaos-cmd-desktop-exec-repair')
   run([repair, str(valid), str(vendor), str(spaced), str(real)])
   assert f'TryExec={spaced}\n' in valid.read_text()
   assert resolves(valid), 'native resolver accepts the repaired spaced wrapper path'

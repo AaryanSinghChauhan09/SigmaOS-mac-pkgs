@@ -105,14 +105,14 @@ aarch64='forbidden_packages=("${mac_only[@]}")'
 package core filesystem 1-1 file=etc/hostname
 package core linux-aarch64 7.0-1 provides=linux depend=filesystem file=usr/lib/modules/7.0/vmlinuz
 package core tool 1.0-1 depend=filesystem file=usr/bin/tool
-package omarchy omarchy 1.0-1 depend=tool file=usr/bin/omarchy
-package omarchy omarchy-settings 1.0-1 file=usr/share/omarchy/settings
-package omarchy linux-aurora 7.1-1 provides=linux=7.1 provides=linux-asahi conflict=linux-asahi depend=filesystem group=omarchy-platform-apple-silicon file=usr/lib/modules/7.1-aurora/vmlinuz
-package omarchy omarchy-mac 1.0-1 depend=omarchy group=omarchy-platform-apple-silicon file=usr/bin/omarchy-mac-setup
-package tagged apple-tool 1.0-1 depend=omarchy-mac group=omarchy-platform-apple-silicon
-package nearby near-tool 1.0-1 group=omarchy-platform-apple-silicon-extras group=omarchy-platform
-package leaky leaky 1.0-1 depend=omarchy-mac
-package omarchy clash 1.0-1 file=usr/bin/omarchy
+package sigmaos sigmaos 1.0-1 depend=tool file=usr/bin/sigmaos
+package sigmaos sigmaos-settings 1.0-1 file=usr/share/sigmaos/settings
+package sigmaos linux-aurora 7.1-1 provides=linux=7.1 provides=linux-asahi conflict=linux-asahi depend=filesystem group=sigmaos-platform-apple-silicon file=usr/lib/modules/7.1-aurora/vmlinuz
+package sigmaos sigmaos-mac 1.0-1 depend=sigmaos group=sigmaos-platform-apple-silicon file=usr/bin/sigmaos-mac-setup
+package tagged apple-tool 1.0-1 depend=sigmaos-mac group=sigmaos-platform-apple-silicon
+package nearby near-tool 1.0-1 group=sigmaos-platform-apple-silicon-extras group=sigmaos-platform
+package leaky leaky 1.0-1 depend=sigmaos-mac
+package sigmaos clash 1.0-1 file=usr/bin/sigmaos
 package asahi-alarm linux-asahi 7.1-1 provides=linux=7.1 file=usr/lib/modules/7.1-asahi/vmlinuz
 package asahi-alarm uboot-asahi 2026.07-1 file=boot/u-boot.bin
 package kernel-first linux-aurora 7.1-1 provides=linux=7.1 file=usr/lib/modules/7.1-aurora/vmlinuz
@@ -127,48 +127,48 @@ package stale stale 2.0-1 file=usr/bin/stale
 cp "$scratch/stale-1.files" "$scratch/repos/stale/stale.files.tar.gz"
 legacy_layout core
 
-platform aarch64 "core omarchy" "omarchy omarchy-settings tool" "$aarch64" 'transitions=(omarchy omarchy-settings)'
+platform aarch64 "core sigmaos" "sigmaos sigmaos-settings tool" "$aarch64" 'transitions=(sigmaos sigmaos-settings)'
 expect_pass aarch64 "an aarch64 set without Mac packages passes" \
   'ok    aarch64: linux resolves to core/linux-aarch64'
-grep -Fq 'note  aarch64: Mac-only omarchy/linux-aurora still provides linux' <<<"$output" ||
+grep -Fq 'note  aarch64: Mac-only sigmaos/linux-aurora still provides linux' <<<"$output" ||
   fail "a Mac-only linux provider is reported while it is not selected" "$output"
 pass "a Mac-only linux provider is reported while it is not selected"
-grep -Fq 'ok    aarch64: every omarchy-platform-apple-silicon package is named in mac-only' <<<"$output" ||
+grep -Fq 'ok    aarch64: every sigmaos-platform-apple-silicon package is named in mac-only' <<<"$output" ||
   fail "Apple Silicon group packages named in mac-only pass" "$output"
 pass "Apple Silicon group packages named in mac-only pass"
-grep -Fq 'ok    aarch64: omarchy 1.0-1: -Su keeps equal and newer installs; -S replaces both; -S --needed skips equal' <<<"$output" ||
+grep -Fq 'ok    aarch64: sigmaos 1.0-1: -Su keeps equal and newer installs; -S replaces both; -S --needed skips equal' <<<"$output" ||
   fail "equal-version and locally-newer transitions are checked" "$output"
 pass "equal-version and locally-newer transitions are checked"
 
-platform aarch64-apple "asahi-alarm core omarchy" "omarchy omarchy-mac linux-aurora uboot-asahi" 'kernel=linux-aurora' \
-  'transitions=(omarchy-mac linux-aurora uboot-asahi)'
+platform aarch64-apple "asahi-alarm core sigmaos" "sigmaos sigmaos-mac linux-aurora uboot-asahi" 'kernel=linux-aurora' \
+  'transitions=(sigmaos-mac linux-aurora uboot-asahi)'
 expect_pass aarch64-apple "the Apple set resolves with the Asahi repositories" \
   'ok    aarch64-apple: linux resolves to asahi-alarm/linux-asahi'
-grep -Fq 'note  aarch64-apple: with linux-aurora installed, linux resolves to omarchy/linux-aurora' <<<"$output" ||
+grep -Fq 'note  aarch64-apple: with linux-aurora installed, linux resolves to sigmaos/linux-aurora' <<<"$output" ||
   fail "the linux provider is reported with the Apple kernel installed" "$output"
 pass "the linux provider is reported with the Apple kernel installed"
 
-platform leak "core omarchy leaky" "omarchy leaky" "$aarch64"
-expect_fail leak "a Mac package in an aarch64 closure fails" 'leak: forbidden packages in the closure: omarchy/omarchy-mac'
+platform leak "core sigmaos leaky" "sigmaos leaky" "$aarch64"
+expect_fail leak "a Mac package in an aarch64 closure fails" 'leak: forbidden packages in the closure: sigmaos/sigmaos-mac'
 grep -Eq '^FAIL  leak: packages depend on Mac-only names' <<<"$output" ||
   fail "an aarch64 package depending on a Mac package fails" "$output"
 pass "an aarch64 package depending on a Mac package fails"
 
-platform drift "core omarchy tagged" "omarchy" "$aarch64"
-expect_fail drift "an Apple Silicon group package missing from mac-only fails" 'drift: omarchy-platform-apple-silicon packages missing from mac-only'
+platform drift "core sigmaos tagged" "sigmaos" "$aarch64"
+expect_fail drift "an Apple Silicon group package missing from mac-only fails" 'drift: sigmaos-platform-apple-silicon packages missing from mac-only'
 grep -Fxq '      tagged/apple-tool' <<<"$output" || fail "the unlisted package is named with its repository" "$output"
 pass "the unlisted package is named with its repository"
-grep -Fxq '      tagged/apple-tool -> omarchy-mac' <<<"$output" ||
+grep -Fxq '      tagged/apple-tool -> sigmaos-mac' <<<"$output" ||
   fail "the group does not exempt a package from the Mac-only dependency check" "$output"
 pass "the group does not exempt a package from the Mac-only dependency check"
 
-platform nearby "core omarchy nearby" "omarchy" "$aarch64"
+platform nearby "core sigmaos nearby" "sigmaos" "$aarch64"
 expect_pass nearby "groups that only resemble the Apple Silicon group pass" \
-  'ok    nearby: every omarchy-platform-apple-silicon package is named in mac-only'
+  'ok    nearby: every sigmaos-platform-apple-silicon package is named in mac-only'
 
-platform owners "core omarchy" "omarchy clash" 'transitions=()'
+platform owners "core sigmaos" "sigmaos clash" 'transitions=()'
 expect_fail owners "two packages owning one file fails" 'owners: files owned by more than one package'
-grep -Eq '/usr/bin/omarchy: (omarchy clash|clash omarchy)' <<<"$output" || fail "the shared path and both owners are named" "$output"
+grep -Eq '/usr/bin/sigmaos: (sigmaos clash|clash sigmaos)' <<<"$output" || fail "the shared path and both owners are named" "$output"
 pass "the shared path and both owners are named"
 
 platform kernel "kernel-first core" "tool" "$aarch64"
@@ -192,7 +192,7 @@ platform missing "core" "tool ghost" 'unpublished=([ghost]="not published yet")'
 expect_pass missing "an unpublished package with a reason is skipped" 'skip  missing: ghost transitions \(not published yet\)'
 
 mkdir -p "$scratch/runtime/install"
-printf '# x86_64 only\nghost\n' >"$scratch/runtime/install/omarchy-x86_64-only.packages"
+printf '# x86_64 only\nghost\n' >"$scratch/runtime/install/sigmaos-x86_64-only.packages"
 platform x86only "core" "tool ghost"
 output=$("$CHECK" --platforms "$scratch/platforms" --work "$scratch/work" --runtime "$scratch/runtime" x86only 2>&1) && status=0 || status=$?
 (( status == 0 )) && ! grep -q ghost <<<"$output" || fail "a runtime's x86_64-only package is not wanted on aarch64" "$output"

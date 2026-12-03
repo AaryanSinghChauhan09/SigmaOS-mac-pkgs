@@ -4,10 +4,10 @@ set -euo pipefail
 
 source "$(dirname -- "${BASH_SOURCE[0]}")/runtime-test.sh"
 
-# Factory reset from omarchy-system-factory-reset's own functions, through the
-# real omarchy-lifecycle-dispatch: on x86 the generic Limine UKI path, with Mac
+# Factory reset from sigmaos-system-factory-reset's own functions, through the
+# real sigmaos-lifecycle-dispatch: on x86 the generic Limine UKI path, with Mac
 # entrypoints on disk that must not run, and on Apple Silicon into
-# omarchy-mac-boot's reset entrypoints, staged by its install script into a
+# sigmaos-mac-boot's reset entrypoints, staged by its install script into a
 # fixture of the live Mac. Subvolumes are directories: btrfs, mount and chroot
 # are stubs, and cryptsetup is a slot-table fake. The Mac's first-boot state is
 # the boot package's: the reset itself arms only owner setup.
@@ -31,25 +31,25 @@ mkdir -p "$stub_bin"
 bash "$BOOT/install" "$live"
 
 luks_uuid=1b2c3d4e-0000-4000-8000-000000000001
-token="rd.luks.key=$luks_uuid=/omarchy/luks-key:UUID=4f4d5801-424f-4f54-8000-000000000001"
+token="rd.luks.key=$luks_uuid=/sigmaos/luks-key:UUID=4f4d5801-424f-4f54-8000-000000000001"
 new_id=fedcba9876543210fedcba9876543210
 firmware_listing='./usr/lib/systemd/system-generators/systemd-cryptsetup-generator
-./usr/lib/systemd/system/omarchy-vendorfw-initrd.service
-./usr/lib/systemd/system/systemd-cryptsetup@.service.d/omarchy-vendorfw-initrd.conf'
+./usr/lib/systemd/system/sigmaos-vendorfw-initrd.service
+./usr/lib/systemd/system/systemd-cryptsetup@.service.d/sigmaos-vendorfw-initrd.conf'
 
 # Dispatch runs an entrypoint with an empty environment; each fixture
 # entrypoint hands the staged one the live Mac's root, stubs and platform.
 lifecycle=$tmp/lifecycle
-mkdir -p "$lifecycle/usr/lib/omarchy/mac-boot" "$tmp/no-package"
+mkdir -p "$lifecycle/usr/lib/sigmaos/mac-boot" "$tmp/no-package"
 for operation in reset-prepare reset-verify reset-commit reset-rollback; do
-  cat >"$lifecycle/usr/lib/omarchy/mac-boot/$operation" <<SH
+  cat >"$lifecycle/usr/lib/sigmaos/mac-boot/$operation" <<SH
 #!/bin/bash
 echo "$operation \$*" >>"$calls"
-exec /usr/bin/env OMARCHY_MAC_BOOT_ROOT="$live" OMARCHY_PROC_ROOT="$tmp/apple/proc" \\
-  PATH="$stub_bin:$tmp/apple/bin:$ROOT/bin:/usr/bin:/bin" "$live/usr/lib/omarchy/mac-boot/$operation" "\$@"
+exec /usr/bin/env SIGMAOS_MAC_BOOT_ROOT="$live" SIGMAOS_PROC_ROOT="$tmp/apple/proc" \\
+  PATH="$stub_bin:$tmp/apple/bin:$ROOT/bin:/usr/bin:/bin" "$live/usr/lib/sigmaos/mac-boot/$operation" "\$@"
 SH
 done
-chmod 755 "$lifecycle/usr/lib/omarchy/mac-boot"/*
+chmod 755 "$lifecycle/usr/lib/sigmaos/mac-boot"/*
 chmod -R go-w "$lifecycle"
 
 cat >"$stub_bin/gum" <<SH
@@ -155,11 +155,11 @@ exec "\$@"
 SH
 
 # The Apple boot tools the entrypoints run.
-cat >"$stub_bin/omarchy-mac-kernel" <<'SH'
+cat >"$stub_bin/sigmaos-mac-kernel" <<'SH'
 #!/bin/bash
 echo linux-aurora
 SH
-cat >"$stub_bin/omarchy-mac-esp" <<'SH'
+cat >"$stub_bin/sigmaos-mac-esp" <<'SH'
 #!/bin/bash
 echo /boot/efi
 SH
@@ -186,18 +186,18 @@ fi
 SH
 chmod +x "$stub_bin"/*
 
-omarchy=$tmp/omarchy
-mkdir -p "$omarchy/bin"
-for command in omarchy-lifecycle-dispatch omarchy-hw-platform; do
-  ln -s "$ROOT/bin/$command" "$omarchy/bin/$command"
+sigmaos=$tmp/sigmaos
+mkdir -p "$sigmaos/bin"
+for command in sigmaos-lifecycle-dispatch sigmaos-hw-platform; do
+  ln -s "$ROOT/bin/$command" "$sigmaos/bin/$command"
 done
-# The reset prints its text through the runtime's omarchy-i18n and catalogs.
-ln -s "$ROOT/bin/omarchy-i18n" "$stub_bin/omarchy-i18n"
-mkdir -p "$omarchy/default"
-ln -s "$ROOT/default/i18n" "$omarchy/default/i18n"
+# The reset prints its text through the runtime's sigmaos-i18n and catalogs.
+ln -s "$ROOT/bin/sigmaos-i18n" "$stub_bin/sigmaos-i18n"
+mkdir -p "$sigmaos/default"
+ln -s "$ROOT/default/i18n" "$sigmaos/default/i18n"
 
 base_path=$stub_bin:$PATH
-export OMARCHY_PATH=$omarchy OMARCHY_LIFECYCLE_ROOT=$lifecycle
+export SIGMAOS_PATH=$sigmaos SIGMAOS_LIFECYCLE_ROOT=$lifecycle
 export PATH=$base_path
 
 # The production functions, without self-elevation or the reset entrypoint,
@@ -206,17 +206,17 @@ awk '
   /^[a-z_]+\(\) \{/ { copying = 1 }
   copying { print }
   /^}/ { copying = 0 }
-' "$ROOT/bin/omarchy-system-factory-reset" >"$tmp/functions"
+' "$ROOT/bin/sigmaos-system-factory-reset" >"$tmp/functions"
 # shellcheck disable=SC1091
 source "$tmp/functions"
 # shellcheck disable=SC2034 # read by the sourced reset
 {
-  PROVISIONING_DIR=/var/lib/omarchy/provisioning
+  PROVISIONING_DIR=/var/lib/sigmaos/provisioning
   TOP_MNT=$top
   ESP_MNT=$tmp/esp
-  NEXT_NAME=@omarchy-reset-next
+  NEXT_NAME=@sigmaos-reset-next
   LOG_FILE=$tmp/reset.log
-  DISPATCH=$OMARCHY_PATH/bin/omarchy-lifecycle-dispatch
+  DISPATCH=$SIGMAOS_PATH/bin/sigmaos-lifecycle-dispatch
   RESET_BOOT_ERROR=""
 }
 luks_device=$device
@@ -231,7 +231,7 @@ test_fail() {
 
 # shellcheck disable=SC2034 # read by the sourced reset
 on_platform() {
-  export OMARCHY_PROC_ROOT=$tmp/$1/proc PATH=$tmp/$1/bin:$base_path
+  export SIGMAOS_PROC_ROOT=$tmp/$1/proc PATH=$tmp/$1/bin:$base_path
   RESET_BOOT="" RESET_BOOT_PREPARED=0 RESET_LUKS_ADDED=0 RESET_LUKS_SLOT="" RESET_LUKS_DEVICE="" RESET_LUKS_AUTH=""
   RESET_THROWAWAY="" reset_committed=0 swap_done=0
   esp_restore="" esp_backup="" esp_old_id="" esp_new_id=""
@@ -245,14 +245,14 @@ subvolumes() {
   echo "previous owner" >"$top/@/owner"
   local factory=$top/@factory
   mkdir -p "$factory/etc/default" "$factory/usr/bin" "$factory/boot" "$factory/usr/lib/modules/7.1-aurora" \
-    "$factory/usr/share/omarchy/install/provisioning" "$factory/usr/share/omarchy/default/limine"
+    "$factory/usr/share/sigmaos/install/provisioning" "$factory/usr/share/sigmaos/default/limine"
   printf 'root:x:0:0::/root:/bin/bash\nseller:x:1000:1000::/home/seller:/bin/bash\n' >"$factory/etc/passwd"
   echo 0123456789abcdef0123456789abcdef >"$factory/etc/machine-id"
-  : >"$factory/usr/share/omarchy/install/provisioning/omarchy-provision-owner.service"
-  : >"$factory/usr/share/omarchy/install/provisioning/omarchy-system-factory-reset-finish.service"
-  printf '#!/bin/bash\n' >"$factory/usr/bin/omarchy-provision-owner"
-  chmod +x "$factory/usr/bin/omarchy-provision-owner"
-  printf 'timeout: 3\n' >"$factory/usr/share/omarchy/default/limine/limine.conf"
+  : >"$factory/usr/share/sigmaos/install/provisioning/sigmaos-provision-owner.service"
+  : >"$factory/usr/share/sigmaos/install/provisioning/sigmaos-system-factory-reset-finish.service"
+  printf '#!/bin/bash\n' >"$factory/usr/bin/sigmaos-provision-owner"
+  chmod +x "$factory/usr/bin/sigmaos-provision-owner"
+  printf 'timeout: 3\n' >"$factory/usr/share/sigmaos/default/limine/limine.conf"
   printf 'GRUB_CMDLINE_LINUX="quiet"\n' >"$factory/etc/default/grub"
   echo linux-aurora >"$factory/usr/lib/modules/7.1-aurora/pkgbase"
   printf 'kernel' >"$factory/usr/lib/modules/7.1-aurora/vmlinuz"
@@ -274,10 +274,10 @@ x86_fixture() {
 echo "limine-update" >>"$calls"
 root=\$(cd "\$(dirname "\$0")/../.." && pwd)
 mkdir -p "\$root/boot/EFI/Linux"
-printf 'uki with %s' "\$(cat "\$root/etc/omarchy/provisioning.key" 2>/dev/null)" >"\$root/boot/EFI/Linux/omarchy_linux.efi"
-printf '/Omarchy\ncomment: machine-id=%s\n  path: boot():/EFI/Linux/omarchy_linux.efi#%s\n' \\
+printf 'uki with %s' "\$(cat "\$root/etc/sigmaos/provisioning.key" 2>/dev/null)" >"\$root/boot/EFI/Linux/sigmaos_linux.efi"
+printf '/SigmaOS\ncomment: machine-id=%s\n  path: boot():/EFI/Linux/sigmaos_linux.efi#%s\n' \\
   "\$(cat "\$root/etc/machine-id")" \\
-  "\$(b2sum "\$root/boot/EFI/Linux/omarchy_linux.efi" | cut -d' ' -f1)" >>"\$root/boot/limine.conf"
+  "\$(b2sum "\$root/boot/EFI/Linux/sigmaos_linux.efi" | cut -d' ' -f1)" >>"\$root/boot/limine.conf"
 SH
   chmod +x "$factory/usr/bin/limine-update"
 }
@@ -288,29 +288,29 @@ apple_fixture() {
   subvolumes
   local factory=$top/@factory
   rm -rf "${live:?}/boot" "${live:?}/etc" "${live:?}/var" "${live:?}/run"
-  mkdir -p "$live/boot/omarchy" "$live/boot/grub" "$live/boot/efi/EFI/BOOT" "$live/etc/default" \
-    "$live/var/lib/omarchy/mac-first-boot" "$live/run"
+  mkdir -p "$live/boot/sigmaos" "$live/boot/grub" "$live/boot/efi/EFI/BOOT" "$live/etc/default" \
+    "$live/var/lib/sigmaos/mac-first-boot" "$live/run"
   printf 'kernel' >"$live/boot/vmlinuz-linux-aurora"
   printf '%s\n' "$firmware_listing" >"$live/boot/initramfs-linux-aurora.img"
   printf 'linux /vmlinuz-linux-aurora quiet rd.luks.name=%s=root\n' "$luks_uuid" >"$live/boot/grub/grub.cfg"
   printf 'grub' >"$live/boot/efi/EFI/BOOT/BOOTAA64.EFI"
-  printf 'format=1\nphase=finished\npartition=5f2b0c3e-0003\nluks_uuid=%s\nowner_slot=0\n' "$luks_uuid" >"$live/boot/omarchy/encrypt.state"
+  printf 'format=1\nphase=finished\npartition=5f2b0c3e-0003\nluks_uuid=%s\nowner_slot=0\n' "$luks_uuid" >"$live/boot/sigmaos/encrypt.state"
   printf 'GRUB_CMDLINE_LINUX="quiet rd.luks.name=%s=root"\n' "$luks_uuid" >"$live/etc/default/grub"
   printf 'root UUID=%s none luks\n' "$luks_uuid" >"$live/etc/crypttab"
-  printf 'format=1\nencrypt=1\n' >"$live/var/lib/omarchy/mac-first-boot/install.conf"
+  printf 'format=1\nencrypt=1\n' >"$live/var/lib/sigmaos/mac-first-boot/install.conf"
   # An older image's @factory kept its first-boot state and the conversion
   # token; the image's hardware queue belongs in it.
-  mkdir -p "$factory/var/lib/omarchy/mac-first-boot" "$factory/var/lib/omarchy/image" "$factory/boot/efi/omarchy"
-  touch "$factory/var/lib/omarchy/mac-first-boot/"{pending,deferred-steps,install.conf} "$factory/boot/efi/omarchy/install.conf"
-  printf 'install/hardware/apple/limine-boot.sh\n' >"$factory/var/lib/omarchy/image/deferred-steps"
-  cat >"$factory/usr/bin/omarchy-mac-boot-update" <<SH
+  mkdir -p "$factory/var/lib/sigmaos/mac-first-boot" "$factory/var/lib/sigmaos/image" "$factory/boot/efi/sigmaos"
+  touch "$factory/var/lib/sigmaos/mac-first-boot/"{pending,deferred-steps,install.conf} "$factory/boot/efi/sigmaos/install.conf"
+  printf 'install/hardware/apple/limine-boot.sh\n' >"$factory/var/lib/sigmaos/image/deferred-steps"
+  cat >"$factory/usr/bin/sigmaos-mac-boot-update" <<SH
 #!/bin/bash
 root=\$(cd "\$(dirname "\$0")/../.." && pwd)
 cmdline=\$(sed -n 's/^GRUB_CMDLINE_LINUX="\(.*\)"/\1/p' "\$root/etc/default/grub")
-echo "omarchy-mac-boot-update \$cmdline" >>"$calls"
+echo "sigmaos-mac-boot-update \$cmdline" >>"$calls"
 printf 'linux /vmlinuz-linux-aurora %s\n' "\$cmdline" >"$live/boot/grub/grub.cfg"
 SH
-  chmod +x "$factory/usr/bin/omarchy-mac-boot-update"
+  chmod +x "$factory/usr/bin/sigmaos-mac-boot-update"
 }
 
 # A reset as the command runs it: errexit on and the cleanup trap set. Called
@@ -327,7 +327,7 @@ live_tree() {
 }
 
 old_root() {
-  compgen -G "$top/@omarchy-old-*" | head -n 1
+  compgen -G "$top/@sigmaos-old-*" | head -n 1
 }
 
 # ── x86: the generic path, whatever Mac entrypoints are on disk ────────────
@@ -336,19 +336,19 @@ x86_fixture
 run_reset
 (( reset_status == 0 )) || test_fail "an x86 reset stages" "$(cat "$screen" "$tmp/reset.log")"
 ! grep -q '^reset-' "$calls" || test_fail "no Mac entrypoint runs on x86" "$(cat "$calls")"
-throwaway=$(cat "$top/@/var/lib/omarchy/provisioning/luks-key")
-[[ $(cat "$top/@/etc/omarchy/provisioning.key") == "$throwaway" ]] &&
-  grep -Fq 'cryptkey=rootfs:/etc/omarchy/provisioning.key' "$top/@/etc/limine-entry-tool.d/99-omarchy-provisioning-unlock.conf" &&
-  grep -Fq 'FILES+=(/etc/omarchy/provisioning.key)' "$top/@/etc/mkinitcpio.conf.d/99-omarchy-provisioning-key.conf" ||
+throwaway=$(cat "$top/@/var/lib/sigmaos/provisioning/luks-key")
+[[ $(cat "$top/@/etc/sigmaos/provisioning.key") == "$throwaway" ]] &&
+  grep -Fq 'cryptkey=rootfs:/etc/sigmaos/provisioning.key' "$top/@/etc/limine-entry-tool.d/99-sigmaos-provisioning-unlock.conf" &&
+  grep -Fq 'FILES+=(/etc/sigmaos/provisioning.key)' "$top/@/etc/mkinitcpio.conf.d/99-sigmaos-provisioning-key.conf" ||
   test_fail "x86 embeds the throwaway in the factory root's UKI"
-grep -q '^chroot .*/usr/bin/limine-update' "$calls" && grep -Fq "uki with $throwaway" "$top/@/boot/EFI/Linux/omarchy_linux.efi" ||
+grep -q '^chroot .*/usr/bin/limine-update' "$calls" && grep -Fq "uki with $throwaway" "$top/@/boot/EFI/Linux/sigmaos_linux.efi" ||
   test_fail "x86 rebuilds the UKI with limine-update in the factory root" "$(cat "$calls")"
 grep -Fq "1 $throwaway" "$slots" || test_fail "x86 adds the throwaway slot" "$(cat "$slots")"
 [[ $(sed -n 's/^cryptsetup luksAddKey.*/add/p;/^chroot .*limine-update/s/.*/rebuild/p' "$calls" | tr '\n' ' ') == "add rebuild " ]] ||
   test_fail "x86 adds its slot before the rebuild, as before" "$(cat "$calls")"
 [[ $(cat "$(old_root)/owner") == "previous owner" && ! -e $top/@/owner ]] || test_fail "the factory clone is the active root"
-[[ ! -e $live/boot/omarchy/luks-key ]] || test_fail "x86 writes no Apple boot key"
-[[ ! -e $top/@/var/lib/omarchy/mac-first-boot ]] || test_fail "x86 arms no Mac first boot"
+[[ ! -e $live/boot/sigmaos/luks-key ]] || test_fail "x86 writes no Apple boot key"
+[[ ! -e $top/@/var/lib/sigmaos/mac-first-boot ]] || test_fail "x86 arms no Mac first boot"
 pass "x86 resets through the generic Limine UKI path, and no Mac entrypoint runs"
 
 # ── Apple: prepare, verify, slot, switch, commit ───────────────────────────
@@ -356,33 +356,33 @@ on_platform apple
 apple_fixture
 run_reset
 (( reset_status == 0 )) || test_fail "an Apple reset stages" "$(cat "$screen" "$tmp/reset.log")"
-throwaway=$(cat "$top/@/var/lib/omarchy/provisioning/luks-key")
-next=$top/@omarchy-reset-next
+throwaway=$(cat "$top/@/var/lib/sigmaos/provisioning/luks-key")
+next=$top/@sigmaos-reset-next
 [[ $(grep -E '^(reset-|cryptsetup luksAddKey)' "$calls" | sed 's/^cryptsetup luksAddKey.*/luksAddKey/') == "reset-prepare $next $device
 reset-verify $next
 luksAddKey
 reset-commit " ]] || test_fail "the boot package prepares and verifies before the slot, and commits after the switch" "$(cat "$calls")"
 ! grep -Fq -- "$throwaway" "$calls" || test_fail "the throwaway never reaches an argument list"
-[[ ! -e $top/@/etc/omarchy/provisioning.key ]] || test_fail "Apple embeds no UKI keyfile"
-[[ $(cat "$live/boot/omarchy/luks-key") == "$throwaway" ]] || test_fail "reset-commit writes the throwaway to the Boot partition"
+[[ ! -e $top/@/etc/sigmaos/provisioning.key ]] || test_fail "Apple embeds no UKI keyfile"
+[[ $(cat "$live/boot/sigmaos/luks-key") == "$throwaway" ]] || test_fail "reset-commit writes the throwaway to the Boot partition"
 grep -Fq "1 $throwaway" "$slots" || test_fail "the throwaway slot opens the disk" "$(cat "$slots")"
 grep -Fq "$token" "$live/boot/grub/grub.cfg" && grep -Fq "$token" "$top/@/etc/default/grub" ||
   test_fail "the factory root boots with the unlock on its command line" "$(cat "$live/boot/grub/grub.cfg")"
-[[ $(cat "$live/boot/omarchy/encrypt.state") == $'format=1\nphase=configured\npartition=5f2b0c3e-0003\nluks_uuid='"$luks_uuid" ]] ||
-  test_fail "encrypt.state is reopened for the next owner" "$(cat "$live/boot/omarchy/encrypt.state")"
-[[ ! -e $live/run/omarchy-mac-boot/reset ]] || test_fail "commit drops the saved boot files"
+[[ $(cat "$live/boot/sigmaos/encrypt.state") == $'format=1\nphase=configured\npartition=5f2b0c3e-0003\nluks_uuid='"$luks_uuid" ]] ||
+  test_fail "encrypt.state is reopened for the next owner" "$(cat "$live/boot/sigmaos/encrypt.state")"
+[[ ! -e $live/run/sigmaos-mac-boot/reset ]] || test_fail "commit drops the saved boot files"
 [[ $(cat "$(old_root)/owner") == "previous owner" && $(cat "$top/@/etc/machine-id") == "$new_id" ]] ||
   test_fail "the scrubbed factory clone is the active root"
-[[ -f $top/@/var/lib/omarchy/provisioning/pending && -f $top/@/var/lib/omarchy/provisioning/wipe-pending ]] ||
+[[ -f $top/@/var/lib/sigmaos/provisioning/pending && -f $top/@/var/lib/sigmaos/provisioning/wipe-pending ]] ||
   test_fail "owner setup and the wipe are armed on the factory root"
-first_boot=$top/@/var/lib/omarchy/mac-first-boot
+first_boot=$top/@/var/lib/sigmaos/mac-first-boot
 [[ -f $first_boot/pending && ! -e $first_boot/deferred-steps && ! -e $first_boot/install.conf &&
-  ! -e $top/@/boot/efi/omarchy/install.conf && -f $top/@/var/lib/omarchy/image/deferred-steps ]] ||
+  ! -e $top/@/boot/efi/sigmaos/install.conf && -f $top/@/var/lib/sigmaos/image/deferred-steps ]] ||
   test_fail "the factory root boots into the Mac's first boot without the conversion token or install.conf"
-for rel in var/lib/omarchy/mac-first-boot/{pending,deferred-steps,install.conf} boot/efi/omarchy/install.conf; do
+for rel in var/lib/sigmaos/mac-first-boot/{pending,deferred-steps,install.conf} boot/efi/sigmaos/install.conf; do
   [[ ! -e $top/@factory/$rel ]] || test_fail "@factory keeps no $rel"
 done
-[[ -f $top/@factory/var/lib/omarchy/image/deferred-steps ]] || test_fail "@factory keeps the image's hardware queue"
+[[ -f $top/@factory/var/lib/sigmaos/image/deferred-steps ]] || test_fail "@factory keeps the image's hardware queue"
 pass "an Apple reset rebuilds and verifies through the boot package, adds the slot, switches, then writes the key"
 
 # A failed verification rolls back to the previous root: its boot files and
@@ -399,7 +399,7 @@ grep -Fq 'before the keyboard firmware loads' "$screen" || test_fail "the owner 
 ! grep -q 'luksAddKey' "$calls" && [[ $(cat "$slots") == "0 current-pass" ]] || test_fail "no slot is added before verification passes"
 [[ $(cat "$top/@/owner") == "previous owner" && -z $(old_root) && ! -e $next ]] ||
   test_fail "the previous root stays active and the clone is gone"
-[[ ! -e $live/boot/omarchy/luks-key && ! -e $live/run/omarchy-mac-boot/reset ]] || test_fail "no key, no saved state left"
+[[ ! -e $live/boot/sigmaos/luks-key && ! -e $live/run/sigmaos-mac-boot/reset ]] || test_fail "no key, no saved state left"
 pass "a failed verification rolls back to the previous root with its boot files and encryption state"
 
 # A failure after the slot, before the switch: rollback, then the slot goes.
@@ -418,11 +418,11 @@ pass "a failure after the slot is added revokes it and restores the previous boo
 
 # Apple without the boot package: the reset stops before it is confirmed.
 on_platform apple
-if (export OMARCHY_LIFECYCLE_ROOT=$tmp/no-package; reset_boot_owner) 2>"$tmp/err"; then
-  test_fail "Apple without omarchy-mac-boot cannot be reset"
+if (export SIGMAOS_LIFECYCLE_ROOT=$tmp/no-package; reset_boot_owner) 2>"$tmp/err"; then
+  test_fail "Apple without sigmaos-mac-boot cannot be reset"
 fi
-grep -Fq 'needs omarchy-mac-boot' "$tmp/err" || test_fail "the error names the package" "$(cat "$tmp/err")"
-pass "an Apple reset without omarchy-mac-boot's entrypoints fails, naming the package"
+grep -Fq 'needs sigmaos-mac-boot' "$tmp/err" || test_fail "the error names the package" "$(cat "$tmp/err")"
+pass "an Apple reset without sigmaos-mac-boot's entrypoints fails, naming the package"
 
 # ── The passphrase check and the throwaway slot ────────────────────────────
 # A token enrolled on the disk (TPM2, FIDO2, keyring) answers a bare cryptsetup
@@ -430,7 +430,7 @@ pass "an Apple reset without omarchy-mac-boot's entrypoints fails, naming the pa
 # slot itself, and the throwaway slot is told apart from the token.
 on_platform apple
 subvolumes
-mkdir -p "$tmp/next/var/lib/omarchy/provisioning"
+mkdir -p "$tmp/next/var/lib/sigmaos/provisioning"
 echo 1 >"$tmp/token-slot"
 stage_luks_rekey "$tmp/next" >/dev/null
 (( $(grep -c 'does not unlock' "$screen") == 1 )) || test_fail "a passphrase only a token would accept is asked again" "$(cat "$screen")"
@@ -453,7 +453,7 @@ else
   volume=$tmp/volume.img
   truncate -s 32M "$volume"
   "$real_cryptsetup" luksFormat -q --type luks2 --pbkdf pbkdf2 --pbkdf-force-iterations 1000 "$volume" <(printf 'current-pass') 2>/dev/null
-  printf '{"type":"luks2-keyring","keyslots":["0"],"key_description":"omarchy-reset-test"}' |
+  printf '{"type":"luks2-keyring","keyslots":["0"],"key_description":"sigmaos-reset-test"}' |
     "$real_cryptsetup" token import --token-id 5 "$volume" 2>/dev/null
   mv "$stub_bin/cryptsetup" "$tmp/cryptsetup.fake"
   cat >"$stub_bin/cryptsetup" <<SH
@@ -468,7 +468,7 @@ SH
   }
   on_platform apple
   subvolumes
-  mkdir -p "$tmp/real-next/var/lib/omarchy/provisioning"
+  mkdir -p "$tmp/real-next/var/lib/sigmaos/provisioning"
   (
     luks_device=$volume
     stage_luks_rekey "$tmp/real-next" >/dev/null

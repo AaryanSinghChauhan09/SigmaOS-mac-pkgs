@@ -4,8 +4,8 @@ set -euo pipefail
 
 source "$(dirname -- "${BASH_SOURCE[0]}")/runtime-test.sh"
 
-# omarchy-mac-boot's 90-94 drop-ins sort after the platform baseline
-# (00-omarchy-hooks.conf) and before omarchy_hooks.conf. On a Mac they must
+# sigmaos-mac-boot's 90-94 drop-ins sort after the platform baseline
+# (00-sigmaos-hooks.conf) and before sigmaos_hooks.conf. On a Mac they must
 # turn that baseline into the encrypted systemd image, and leave a legacy
 # busybox encrypt line exactly as its owner set it up.
 require_platform_fixtures "the Apple boot drop-ins on the platform baseline"
@@ -32,14 +32,14 @@ compose() {
   for conf in "${conf_files[@]}"; do
     cat -- "$tmp/conf.d/$conf" >>"$config"
   done
-  OMARCHY_PROC_ROOT="$tmp/platform/proc" PATH="$tmp/bin:$tmp/platform/bin:$ROOT/bin:$PATH" "$BASH" -c '
+  SIGMAOS_PROC_ROOT="$tmp/platform/proc" PATH="$tmp/bin:$tmp/platform/bin:$ROOT/bin:$PATH" "$BASH" -c '
     . "$1" || exit 1
     printf "HOOKS=%s\nFILES=%s\n" "${HOOKS[*]}" "${FILES[*]}"
   ' -- "$config"
 }
 
 stock="base udev autodetect microcode modconf kms keyboard keymap consolefont block filesystems fsck"
-apple="base systemd plymouth autodetect microcode modconf kms keyboard sd-vconsole block asahi omarchy-vendorfw omarchy-mac-encrypt sd-encrypt filesystems fsck"
+apple="base systemd plymouth autodetect microcode modconf kms keyboard sd-vconsole block asahi sigmaos-vendorfw sigmaos-mac-encrypt sd-encrypt filesystems fsck"
 
 printf 'KEYMAP=dk-latin1\nXKBLAYOUT=dk\n' >"$tmp/vconsole.conf"
 out=$(compose "$stock") || fail "the baseline and the Apple drop-ins source cleanly"
