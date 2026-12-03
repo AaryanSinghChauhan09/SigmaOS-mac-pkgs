@@ -34,7 +34,7 @@ It stands in for `linux-asahi`, and `linux-aurora-headers` for `linux-asahi-head
 `omarchy update` does what it does everywhere:
 
 1. It takes a snapper snapshot before the package sync. `snapper list` shows it.
-2. It updates packages from `[omarchy]` on your channel and from the live Arch Linux ARM and Asahi mirrors, as upstream.
+2. It updates packages from `[omarchy]` on your channel and from the live SigmaOS ARM and Asahi mirrors, as upstream.
 3. It runs pending migrations.
 
 When a kernel or boot package changes, `omarchy-mac-boot` rebuilds the initramfs and the Limine boot entries and keeps the device trees, m1n1 and U-Boot in step with the kernel. Then it checks the result: the kernel, the initramfs, the device trees, the m1n1 payload and the Limine entries must match what the installed packages say they should be.

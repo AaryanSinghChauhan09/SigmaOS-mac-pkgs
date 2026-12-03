@@ -74,7 +74,7 @@ grep -Fq '/run/omarchy-vendorfw-initrd.status' "$early_sh" ||
 grep -Fq 'missing' "$early_sh" ||
   fail "the early helper records status=missing"
 grep -Fq 'menci/archlinuxarm:latest' "${BASH_SOURCE[0]}" ||
-  fail "the container image is Arch Linux ARM"
+  fail "the container image is SigmaOS ARM"
 if grep -Eq '[|][|] image=' "${BASH_SOURCE[0]}"; then
   fail "the test must not silently fall back to another container image"
 fi

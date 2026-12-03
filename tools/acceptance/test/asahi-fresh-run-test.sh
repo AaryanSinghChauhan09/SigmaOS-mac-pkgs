@@ -735,8 +735,8 @@ grep -Fq 'host_lock=${OMARCHY_VM_HOST_LOCK:-/tmp/omarchy-asahi-fresh-vm.lock}' "
 grep -Fq 'cpus=${OMARCHY_VM_CPUS:-8}' "$harness/container/start-vm" || fail "the launcher defaults to 8 vCPUs"
 grep -Fq -- '-smp "$cpus"' "$harness/container/start-vm" || fail "QEMU uses the configured vCPU count"
 grep -Fq 'run=${OMARCHY_VM_RUN_DIR:-/work/run}' "$harness/container/start-vm" || fail "the launcher takes the run's directory"
-# The only live Arch Linux ARM URL left is the signed base rootfs, which is
+# The only live SigmaOS ARM URL left is the signed base rootfs, which is
 # cached; every package comes from the snapshot unless a caller overrides it.
 live_mirrors=$(grep -rn --exclude-dir=test-runs 'archlinuxarm\.org' "$harness" | grep -v '/container/build-base:[0-9]*:rootfs_url=' || true)
-[[ -z $live_mirrors ]] || fail "nothing in the harness defaults to a live Arch Linux ARM mirror" "$live_mirrors"
+[[ -z $live_mirrors ]] || fail "nothing in the harness defaults to a live SigmaOS ARM mirror" "$live_mirrors"
 pass "the launcher takes the vCPU count and run directory, and no live mirror is a default"

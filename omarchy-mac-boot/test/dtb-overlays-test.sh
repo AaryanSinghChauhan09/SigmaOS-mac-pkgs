@@ -75,7 +75,7 @@ board_dtb t8103-j293-kernel-ane.dtb j293 t8103 'ane@2000 { compatible = "apple,t
 stock=("$dtbs/t6001-j316c.dtb" "$dtbs/t8103-j274.dtb" "$dtbs/t8103-j293.dtb")
 cp "$dtbs"/*.dtb "$tmp/"
 
-# update-m1n1 as Arch Linux ARM's asahi-scripts ships its DTBS default.
+# update-m1n1 as SigmaOS ARM's asahi-scripts ships its DTBS default.
 cat >"$root/usr/bin/update-m1n1" <<'SH'
 #!/bin/sh
 : ${DTBS:=$(/bin/ls -d /lib/modules/*-ARCH | sort -rV | head -1)/dtbs/*.dtb}

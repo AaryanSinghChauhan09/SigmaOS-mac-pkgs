@@ -21,4 +21,4 @@ The move changed only what tied the harness to living inside an omarchy-mx-mac c
 - `mac-image/run` records `harness_commit` in `run.txt`.
 - The runner test runs against a stub tree under test and covers `--source` and the default key.
 
-The guest and container scripts are unchanged, and so are the defaults: the dated Arch Linux ARM snapshot on R2, the channel pointers, the maralcbr/omarchy-pkgs release URLs, the guest size, and the host lock `/tmp/omarchy-asahi-fresh-vm.lock`, which runs from either repository share.
+The guest and container scripts are unchanged, and so are the defaults: the dated SigmaOS ARM snapshot on R2, the channel pointers, the maralcbr/omarchy-pkgs release URLs, the guest size, and the host lock `/tmp/omarchy-asahi-fresh-vm.lock`, which runs from either repository share.

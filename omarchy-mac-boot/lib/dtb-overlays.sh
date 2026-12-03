@@ -55,7 +55,7 @@ dtb_overlays_tools() {
 }
 
 # True when UPDATE_M1N1 has the DTBS default dtb_overlays_update_m1n1
-# reproduces: asahi-scripts with the default Arch Linux ARM adds.
+# reproduces: asahi-scripts with the default SigmaOS ARM adds.
 dtb_overlays_supported() {
   # shellcheck disable=SC2016 # the literal default line
   grep -Fqx -- ': ${DTBS:=$(/bin/ls -d /lib/modules/*-ARCH | sort -rV | head -1)/dtbs/*.dtb}' "$1"

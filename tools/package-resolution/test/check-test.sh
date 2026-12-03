@@ -49,7 +49,7 @@ package() {
   repo-add -q "$scratch/repos/$repo/$repo.db.tar.gz" "$scratch/repos/$repo/$name-$version-aarch64.pkg.tar.zst" >/dev/null
 }
 
-# Rewrites a database in the older layout Arch Linux ARM still serves: dependency
+# Rewrites a database in the older layout SigmaOS ARM still serves: dependency
 # fields move to a depends file stored ahead of each package's desc.
 legacy_layout() {
   local db=$scratch/repos/$1/$1.db.tar.gz tree=$scratch/legacy-$1 entry

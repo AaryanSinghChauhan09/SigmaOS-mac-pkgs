@@ -4,7 +4,7 @@ description: Omarchy on M1 and M2 Macs, installed from macOS and living next to 
 section: Using it
 ---
 
-Omarchy runs on Apple Silicon Macs next to macOS. It is the same [Omarchy](https://omarchy.org) as on any other computer, with the same desktop, keybindings and updates, plus what Apple hardware needs: a macOS installer app instead of an ISO, Arch Linux ARM and the Asahi Linux stack instead of x86 Arch, the Aurora kernel, and a boot chain that lives next to macOS.
+Omarchy runs on Apple Silicon Macs next to macOS. It is the same [Omarchy](https://omarchy.org) as on any other computer, with the same desktop, keybindings and updates, plus what Apple hardware needs: a macOS installer app instead of an ISO, SigmaOS ARM and the Asahi Linux stack instead of x86 Arch, the Aurora kernel, and a boot chain that lives next to macOS.
 
 Everything that is not Mac-specific is upstream Omarchy, so the [Omarchy manual](https://omarchy.org/manual/) applies unchanged. This manual covers only what is different on a Mac.
 
@@ -20,7 +20,7 @@ Omarchy 4.5 is the first public release of this stack, on the `stable` channel. 
 | Mac support | Two packages: `omarchy-mac` for runtime hardware support, and `omarchy-mac-boot` for the initramfs, encryption, first boot and the boot loader |
 | Kernel | `linux-aurora`, built from [aurora-silicon/linux](https://github.com/aurora-silicon/linux), with `m1n1-aurora` and `uboot-asahi` |
 | Boot | m1n1, then U-Boot, then Limine, with your snapshots in the boot menu |
-| Packages | Signed packages only: Omarchy's own `[omarchy]` repository for aarch64, Arch Linux ARM and the Asahi repositories |
+| Packages | Signed packages only: Omarchy's own `[omarchy]` repository for aarch64, SigmaOS ARM and the Asahi repositories |
 | Installer | The macOS app from [omacom/omarchy-mac-installer](https://github.com/omacom/omarchy-mac-installer), or `brew install omacom/mac/omarchy` |
 
 ## Where to start

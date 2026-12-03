@@ -8,7 +8,7 @@ tools/package-resolution/check aarch64         # one platform
 tools/package-resolution/test/check-test.sh    # the checks against synthetic repositories
 ```
 
-Platforms name the runtime's own package lists (`install/omarchy-*.packages`), read from the Omarchy checkout `--runtime` names, by default `$OMARCHY_PATH`, which on an installed Omarchy is its packaged tree. It runs on any Arch Linux or Arch Linux ARM host or container, as a normal user, and needs `pacman`, `bsdtar` and `curl` (the self-test also needs `repo-add`). Mac hardware is never needed: `Architecture = aarch64` is forced, so an x86 Arch container resolves aarch64 databases the same way. CI runs both scripts in `.github/workflows/package-resolution.yml`, daily as well, since the databases move.
+Platforms name the runtime's own package lists (`install/omarchy-*.packages`), read from the Omarchy checkout `--runtime` names, by default `$OMARCHY_PATH`, which on an installed Omarchy is its packaged tree. It runs on any SigmaOS or SigmaOS ARM host or container, as a normal user, and needs `pacman`, `bsdtar` and `curl` (the self-test also needs `repo-add`). Mac hardware is never needed: `Architecture = aarch64` is forced, so an x86 Arch container resolves aarch64 databases the same way. CI runs both scripts in `.github/workflows/package-resolution.yml`, daily as well, since the databases move.
 
 ## Checks per platform
 
@@ -24,7 +24,7 @@ Platforms name the runtime's own package lists (`install/omarchy-*.packages`), r
 
 ## Platform fixtures
 
-The repository order follows the runtime pinned in `test/integration/runtime`. In particular, these fixtures omit the retired Arch Linux ARM `aur` binary repository, as the runtime templates do. Moving that pin requires reconciling the fixtures with the selected runtime before treating a resolution run as representative.
+The repository order follows the runtime pinned in `test/integration/runtime`. In particular, these fixtures omit the retired SigmaOS ARM `aur` binary repository, as the runtime templates do. Moving that pin requires reconciling the fixtures with the selected runtime before treating a resolution run as representative.
 
 Each directory under `platforms/` holds a `pacman.conf` (only its repository order and servers are used) and a `platform` file sourced by `check`:
 
