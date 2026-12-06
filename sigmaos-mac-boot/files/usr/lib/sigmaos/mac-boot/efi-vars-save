@@ -1,5 +1,5 @@
 #!/bin/bash
-# Called by omarchy-mac-efi-vars.service as the Mac shuts down. U-Boot keeps
+# Called by sigmaos-mac-efi-vars.service as the Mac shuts down. U-Boot keeps
 # EFI variables the OS sets at runtime in RAM: RTStorageVolatile names its
 # variable file on the ESP and VarToFile holds that file's new contents, and
 # the OS must write them there (U-Boot's EFI_RT_VOLATILE_STORE). Without this,
@@ -8,7 +8,7 @@
 
 set -uo pipefail
 
-efivars=${OMARCHY_EFIVARS:-/sys/firmware/efi/efivars}
+efivars=${SIGMAOS_EFIVARS:-/sys/firmware/efi/efivars}
 guid=b2ac5fc9-92b7-4acd-aeac-11e818c3130c
 name_var=$efivars/RTStorageVolatile-$guid
 store_var=$efivars/VarToFile-$guid
@@ -29,7 +29,7 @@ name=${name#/}
 [[ $name =~ ^[A-Za-z0-9._-]+(/[A-Za-z0-9._-]+)*$ && /$name/ != */../* ]] ||
   fail "U-Boot names an unusable variable file '$name'"
 
-esp=$(omarchy-mac-esp) || fail "the ESP is not mounted"
+esp=$(sigmaos-mac-esp) || fail "the ESP is not mounted"
 target=$esp/$name
 [[ -d $(dirname "$target") && ! -L $target ]] || fail "$target is not a file U-Boot can read"
 

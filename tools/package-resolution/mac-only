@@ -1,8 +1,8 @@
 # Package names that exist only for Apple Silicon, as globs. Non-Apple platforms
 # fail when one appears in their closure, as their linux provider, or as a
 # dependency of anything else in their repositories.
-omarchy-mac
-omarchy-mac-*
+sigmaos-mac
+sigmaos-mac-*
 linux-aurora
 linux-aurora-*
 linux-asahi
@@ -25,12 +25,12 @@ lzfse
 mesa-aurora
 mil-hwx-compiler
 muvm
-omarchy-ane
-omarchy-ane-dkms
-omarchy-aurora-firmware
-omarchy-mlx
-omarchy-mlx-vulkan
-omarchy-steam-fex
+sigmaos-ane
+sigmaos-ane-dkms
+sigmaos-aurora-firmware
+sigmaos-mlx
+sigmaos-mlx-vulkan
+sigmaos-steam-fex
 speakerguardd
 speakersafetyd
 triforce-lv2

@@ -22,13 +22,13 @@
 <path class="edge" d="M 746.0 410 C 746.0 387.0 746.0 387.0 746.0 364" marker-end="url(#arrow)"/>
 <g class="node">
 <rect x="36" y="70" width="236" height="74"/>
-<text class="n-title" x="48" y="91">omarchy-mac</text>
+<text class="n-title" x="48" y="91">sigmaos-mac</text>
 <text class="n-sub" x="48" y="110">microphone, Wi-Fi resume,</text>
 <text class="n-sub" x="48" y="127">notch, Wi-Fi backend</text>
 </g>
 <g class="node">
 <rect x="36" y="170" width="236" height="74"/>
-<text class="n-title" x="48" y="191">omarchy-mac-boot</text>
+<text class="n-title" x="48" y="191">sigmaos-mac-boot</text>
 <text class="n-sub" x="48" y="210">initramfs, encryption,</text>
 <text class="n-sub" x="48" y="227">first boot, Limine</text>
 </g>
@@ -42,7 +42,7 @@
 <rect x="332" y="70" width="236" height="91"/>
 <text class="n-title" x="344" y="91">Recipes</text>
 <text class="n-sub" x="344" y="110">commit-pinned sources:</text>
-<text class="n-sub" x="344" y="127">omarchy, omarchy-mac,</text>
+<text class="n-sub" x="344" y="127">sigmaos, sigmaos-mac,</text>
 <text class="n-sub" x="344" y="144">linux-aurora, m1n1, U-Boot</text>
 </g>
 <g class="node">
@@ -53,9 +53,9 @@
 </g>
 <g class="node tone-blue">
 <rect x="332" y="290" width="236" height="74"/>
-<text class="n-title" x="344" y="311">[omarchy] for aarch64</text>
+<text class="n-title" x="344" y="311">[sigmaos] for aarch64</text>
 <text class="n-sub" x="344" y="330">pkgs.omarchy.org, signed</text>
-<text class="n-sub" x="344" y="347">with the Omarchy key</text>
+<text class="n-sub" x="344" y="347">with the SigmaOS key</text>
 </g>
 <g class="node tone-blue">
 <rect x="628" y="70" width="236" height="74"/>
@@ -73,13 +73,13 @@
 <rect x="628" y="290" width="236" height="74"/>
 <text class="n-title" x="640" y="311">Your Mac</text>
 <text class="n-sub" x="640" y="330">installs, first boot,</text>
-<text class="n-sub" x="640" y="347">then omarchy update</text>
+<text class="n-sub" x="640" y="347">then sigmaos update</text>
 </g>
 <g class="node tone-ext">
 <rect x="36" y="410" width="236" height="74"/>
 <text class="n-title" x="48" y="431">omacom/omarchy</text>
-<text class="n-sub" x="48" y="450">the desktop: omarchy,</text>
-<text class="n-sub" x="48" y="467">omarchy-settings</text>
+<text class="n-sub" x="48" y="450">the desktop: sigmaos,</text>
+<text class="n-sub" x="48" y="467">sigmaos-settings</text>
 </g>
 <g class="node tone-ext">
 <rect x="36" y="510" width="236" height="74"/>

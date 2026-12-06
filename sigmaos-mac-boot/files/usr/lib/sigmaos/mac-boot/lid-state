@@ -5,8 +5,8 @@
 use strict;
 use warnings;
 
-my $sysfs = $ENV{OMARCHY_SYSFS} // '/sys';
-my $dev = $ENV{OMARCHY_DEV} // '/dev';
+my $sysfs = $ENV{SIGMAOS_SYSFS} // '/sys';
+my $dev = $ENV{SIGMAOS_DEV} // '/dev';
 my $EVIOCGSW = 0x8008451b;    # _IOC(_IOC_READ, 'E', 0x1b, 8)
 
 for my $caps (sort glob "$sysfs/class/input/input*/capabilities/sw") {

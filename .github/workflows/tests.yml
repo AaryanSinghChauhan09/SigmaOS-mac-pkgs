@@ -22,7 +22,7 @@ jobs:
     name: Scope and architecture gates
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           fetch-depth: 2
           persist-credentials: false
@@ -47,7 +47,7 @@ jobs:
       ARCH_IMAGE: archlinux:base-devel@sha256:8745817f349ed24373341ddb92776209eeec3f0364ea48f7f645ac5800d30a50
     steps:
       - name: Check out sigmaos-mac-pkgs
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           path: sigmaos-mac-pkgs
           fetch-depth: 0
@@ -61,7 +61,7 @@ jobs:
           echo "commit=$commit" >>"$GITHUB_OUTPUT"
 
       - name: Check out the runtime
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           repository: ${{ steps.runtime.outputs.repository }}
           ref: ${{ steps.runtime.outputs.commit }}

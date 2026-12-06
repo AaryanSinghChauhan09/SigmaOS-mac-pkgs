@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build the Omarchy Mac manual into mac-manual/dist.
+"""Build the SigmaOS Mac manual into mac-manual/dist.
 
 Content lives in content/*.md (front matter between --- lines). Diagrams are
 SVG files in diagrams/ pulled in with {{diagram:name}}. Only the `markdown`
@@ -26,7 +26,7 @@ ASSETS = ROOT / "assets"
 TEMPLATE = ROOT / "templates" / "page.html"
 DIST = ROOT / "dist"
 
-SITE_TITLE = "Omarchy Mac"
+SITE_TITLE = "SigmaOS Mac"
 SITE_URL = os.environ.get("MAC_MANUAL_URL", "").rstrip("/")
 REPO_URL = "https://github.com/omacom/omarchy-mac-pkgs"
 INSTALLER_URL = "https://github.com/omacom/omarchy-mac-installer"

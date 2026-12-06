@@ -46,13 +46,13 @@
 </g>
 <g class="node tone-blue">
 <rect x="36" y="390" width="380" height="74"/>
-<text class="n-title" x="48" y="411">Omarchy package signing key</text>
-<text class="n-sub" x="48" y="430">every package in [omarchy],</text>
+<text class="n-title" x="48" y="411">SigmaOS package signing key</text>
+<text class="n-sub" x="48" y="430">every package in [sigmaos],</text>
 <text class="n-sub" x="48" y="447">the Mac packages included</text>
 </g>
 <g class="node">
 <rect x="476" y="390" width="380" height="74"/>
-<text class="n-title" x="488" y="411">pacman and omarchy-keyring</text>
+<text class="n-title" x="488" y="411">pacman and sigmaos-keyring</text>
 <text class="n-sub" x="488" y="430">SigLevel Required: refuses</text>
 <text class="n-sub" x="488" y="447">an unsigned package</text>
 </g>

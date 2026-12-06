@@ -1,28 +1,28 @@
 #!/bin/bash
 
-# First boot of an Omarchy Mac image: consume the app's install.conf,
+# First boot of an SigmaOS Mac image: consume the app's install.conf,
 # initialise this Mac's package keyring, run hardware steps the image build
 # deferred, then hand off to owner provisioning. Encryption, if chosen, already
 # happened in the initramfs of this same boot. The image already contains the
 # runtime.
 #
-# omarchy-mac-first-boot            run (omarchy-mac-first-boot.service)
-# omarchy-mac-first-boot arm ROOT   arm an image root the builder made
+# sigmaos-mac-first-boot            run (sigmaos-mac-first-boot.service)
+# sigmaos-mac-first-boot arm ROOT   arm an image root the builder made
 
 set -euo pipefail
 
-root=${OMARCHY_MAC_FIRST_BOOT_ROOT:-}
-state_dir=$root/var/lib/omarchy/mac-first-boot
+root=${SIGMAOS_MAC_FIRST_BOOT_ROOT:-}
+state_dir=$root/var/lib/sigmaos/mac-first-boot
 pending=$state_dir/pending
 consumed_conf=$state_dir/install.conf
 error_file=$state_dir/last-error
-log_file=$root/var/log/omarchy-mac-first-boot.log
-provisioning_dir=$root/var/lib/omarchy/provisioning
-esp_conf=$root/boot/efi/omarchy/install.conf
+log_file=$root/var/log/sigmaos-mac-first-boot.log
+provisioning_dir=$root/var/lib/sigmaos/provisioning
+esp_conf=$root/boot/efi/sigmaos/install.conf
 keyring_dir=$root/etc/pacman.d/gnupg
 keyring_record=$state_dir/keyring
 keyring_import_dir=$root/usr/share/pacman/keyrings
-image_target=$root/var/lib/omarchy/image/target
+image_target=$root/var/lib/sigmaos/image/target
 
 
 say() { printf '%s\n' "$*"; }
@@ -44,7 +44,7 @@ pause() { sleep "$1"; }
 # initramfs encrypted the root this boot, the bar carries on from where it
 # stopped; otherwise first boot has the whole bar. STEP is first boot's own
 # share, 0 to 100. Without a running splash nothing is shown.
-encrypt_progress_file=${OMARCHY_MAC_ENCRYPT_PROGRESS_FILE:-/run/omarchy-mac-encrypt.progress}
+encrypt_progress_file=${SIGMAOS_MAC_ENCRYPT_PROGRESS_FILE:-/run/sigmaos-mac-encrypt.progress}
 splash_progress() {
   local step=$1 text=${2:-} base=0
   command -v plymouth >/dev/null 2>&1 && plymouth --ping 2>/dev/null || return 0
@@ -58,13 +58,13 @@ splash_progress() {
   [[ -z $text ]] || plymouth display-message --text="$text" 2>/dev/null || true
 }
 
-# While omarchy-provision-hardware drains the image's hardware queue, the bar
+# While sigmaos-provision-hardware drains the image's hardware queue, the bar
 # follows the steps done (10-85%), easing toward the next one while a long
 # step runs, like the installer's bar; the initramfs rebuild after the last
 # step eases on to 92%.
 follow_hardware() (
   set +e
-  local pid=$1 queue=$root/var/lib/omarchy/image/deferred-steps
+  local pid=$1 queue=$root/var/lib/sigmaos/image/deferred-steps
   local total left done=0 last=-1 since=$SECONDS t work next position shown=10
   command -v plymouth >/dev/null 2>&1 && plymouth --ping 2>/dev/null || exit 0
   [[ -f $queue ]] || exit 0
@@ -177,7 +177,7 @@ make_keyring() {
   rm -f "$keyring_record"
   rm -rf "$keyring_dir"
   local -a keyrings=(archlinuxarm asahi-alarm)
-  [[ ! -f $keyring_import_dir/omarchy.gpg ]] || keyrings+=(omarchy)
+  [[ ! -f $keyring_import_dir/sigmaos.gpg ]] || keyrings+=(sigmaos)
   pacman-key --gpgdir "$keyring_dir" --init >>"$log_file" 2>&1 &&
     pacman-key --gpgdir "$keyring_dir" --populate-from "$keyring_import_dir" --populate "${keyrings[@]}" \
       >>"$log_file" 2>&1 || fail "could not create the package keyring"
@@ -199,8 +199,8 @@ run_deferred_steps() {
     [[ -e $image_target || -e $image_target.booted ]] ||
       fail "the image has no deferred hardware setup (${image_target#"$root"} is missing)"
   fi
-  local provision=$root/usr/bin/omarchy-provision-hardware
-  [[ -x $provision ]] || fail "the installed runtime does not ship deferred hardware setup (omarchy-provision-hardware)"
+  local provision=$root/usr/bin/sigmaos-provision-hardware
+  [[ -x $provision ]] || fail "the installed runtime does not ship deferred hardware setup (sigmaos-provision-hardware)"
   # Run the image's deferred hardware setup now that the keyring exists, before
   # owner setup. Its service is ordered after first boot, so the two never run at
   # once. A step that cannot finish yet (status 75: one that needs the network on
@@ -216,10 +216,10 @@ run_deferred_steps() {
   case $status in
     0) ;;
     75)
-      log "deferred hardware setup is incomplete; omarchy-provision-hardware.service retries it"
-      say "Some hardware setup could not finish yet (see ${log_file#"$root"} and /var/log/omarchy-install.log); it is retried after first boot."
+      log "deferred hardware setup is incomplete; sigmaos-provision-hardware.service retries it"
+      say "Some hardware setup could not finish yet (see ${log_file#"$root"} and /var/log/sigmaos-install.log); it is retried after first boot."
       ;;
-    *) fail "the deferred hardware setup could not run (omarchy-provision-hardware exited $status)" ;;
+    *) fail "the deferred hardware setup could not run (sigmaos-provision-hardware exited $status)" ;;
   esac
 }
 
@@ -229,19 +229,19 @@ run_deferred_steps() {
 # $PROVISIONING_DIR/luks-key when the initramfs hook encrypted the root; this
 # service never touches keys.
 stage_provisioning() {
-  local unit=$root/usr/share/omarchy/install/provisioning/omarchy-provision-owner.service
-  [[ -f $unit && -x $root/usr/bin/omarchy-provision-owner ]] ||
+  local unit=$root/usr/share/sigmaos/install/provisioning/sigmaos-provision-owner.service
+  [[ -f $unit && -x $root/usr/bin/sigmaos-provision-owner ]] ||
     fail "the installed runtime does not ship owner provisioning"
   install -d -m 0755 "$provisioning_dir"
   chmod 0755 "$provisioning_dir"
   install -d -m 0755 "$root/etc/systemd/system/multi-user.target.wants"
-  cp -p "$unit" "$root/etc/systemd/system/omarchy-provision-owner.service"
-  ln -sfn /etc/systemd/system/omarchy-provision-owner.service \
-    "$root/etc/systemd/system/multi-user.target.wants/omarchy-provision-owner.service"
+  cp -p "$unit" "$root/etc/systemd/system/sigmaos-provision-owner.service"
+  ln -sfn /etc/systemd/system/sigmaos-provision-owner.service \
+    "$root/etc/systemd/system/multi-user.target.wants/sigmaos-provision-owner.service"
   systemctl enable sddm.service >>"$log_file" 2>&1 ||
     fail "could not enable the display manager"
   # The unit copy, its data and every enable link must be on disk before pending goes.
-  sync "$root/etc/systemd/system/omarchy-provision-owner.service" "$root/etc/systemd/system" \
+  sync "$root/etc/systemd/system/sigmaos-provision-owner.service" "$root/etc/systemd/system" \
     "$root/etc/systemd/system/multi-user.target.wants" "$provisioning_dir" || fail "could not persist the enabled units"
 }
 
@@ -254,14 +254,14 @@ commit() {
   sync "$state_dir" || fail "could not persist the first-boot commit"
   rm -f "$pending"
   sync "$state_dir" || { : >"$pending"; sync "$state_dir" || true; fail "could not persist the first-boot commit"; }
-  systemctl start --no-block omarchy-provision-owner.service >>"$log_file" 2>&1 ||
+  systemctl start --no-block sigmaos-provision-owner.service >>"$log_file" 2>&1 ||
     { : >"$pending"; sync "$state_dir" || true; fail "could not queue owner provisioning"; }
   systemctl start --no-block display-manager.service >>"$log_file" 2>&1 ||
     { : >"$pending"; sync "$state_dir" || true; fail "could not queue the display manager"; }
   log "committed"
 }
 
-encrypt_failed_marker=${OMARCHY_MAC_ENCRYPT_FAILED_FILE:-/run/omarchy-mac-encrypt.failed}
+encrypt_failed_marker=${SIGMAOS_MAC_ENCRYPT_FAILED_FILE:-/run/sigmaos-mac-encrypt.failed}
 
 attempt() {
   rm -f "$error_file"
@@ -272,7 +272,7 @@ attempt() {
     mkdir -p "$state_dir"
     mv -f "$encrypt_failed_marker" "$state_dir/last-encrypt-failure" 2>/dev/null ||
       rm -f "$encrypt_failed_marker"
-    fail "encryption failed in the initramfs: $(<"$state_dir/last-encrypt-failure") (journalctl -b -u omarchy-mac-encrypt)"
+    fail "encryption failed in the initramfs: $(<"$state_dir/last-encrypt-failure") (journalctl -b -u sigmaos-mac-encrypt)"
   fi
   consume_install_conf
   make_keyring
@@ -288,7 +288,7 @@ attempt() {
 # holds no terminal (systemd's TTY reset would switch the VT to text and drop
 # the splash), so this dismisses Plymouth and opens tty1 itself, keeping the
 # journal descriptors for the retry that follows.
-console_tty=${OMARCHY_MAC_FIRST_BOOT_TTY:-/dev/tty1}
+console_tty=${SIGMAOS_MAC_FIRST_BOOT_TTY:-/dev/tty1}
 console_taken=0
 take_console() {
   [[ -z $root && -w $console_tty ]] || return 0
@@ -314,7 +314,7 @@ failure_screen() {
   local choice
   take_console
   say ""
-  say "Omarchy could not finish first boot:"
+  say "SigmaOS could not finish first boot:"
   say "  $(cat "$error_file" 2>/dev/null || echo "an unexpected error (details in ${log_file#"$root"})")"
   say "Nothing is lost: retrying continues from where this attempt stopped."
   while true; do
@@ -331,14 +331,14 @@ failure_screen() {
 
 main() {
   if [[ ${1:-} == arm ]]; then
-    local image=${2:?Usage: omarchy-mac-first-boot arm ROOT}
-    install -d -m 0755 "$image/var/lib/omarchy/mac-first-boot"
-    : >"$image/var/lib/omarchy/mac-first-boot/pending"
-    chmod 0644 "$image/var/lib/omarchy/mac-first-boot/pending"
+    local image=${2:?Usage: sigmaos-mac-first-boot arm ROOT}
+    install -d -m 0755 "$image/var/lib/sigmaos/mac-first-boot"
+    : >"$image/var/lib/sigmaos/mac-first-boot/pending"
+    chmod 0644 "$image/var/lib/sigmaos/mac-first-boot/pending"
     return 0
   fi
-  (($# == 0)) || { echo "Usage: omarchy-mac-first-boot [arm ROOT]" >&2; return 64; }
-  [[ -n $root || $EUID == 0 ]] || { echo "omarchy-mac-first-boot must run as root" >&2; return 1; }
+  (($# == 0)) || { echo "Usage: sigmaos-mac-first-boot [arm ROOT]" >&2; return 64; }
+  [[ -n $root || $EUID == 0 ]] || { echo "sigmaos-mac-first-boot must run as root" >&2; return 1; }
   [[ -f $pending ]] || return 0
   install -d -m 0755 "$state_dir"
   mkdir -p "${log_file%/*}"

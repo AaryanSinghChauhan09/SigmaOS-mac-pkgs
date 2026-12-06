@@ -6,7 +6,7 @@
 #               can see it: forces every connector but the built-in panel off,
 #               only while the splash runs, on a laptop whose lid is open
 #               (a shut lid, a desktop Mac or an unknown lid keeps them all)
-#   release     omarchy-mac-external-displays.service, after the splash quits
+#   release     sigmaos-mac-external-displays.service, after the splash quits
 #               and owner setup ends, before the display manager: turns them
 #               back on
 #
@@ -20,17 +20,17 @@
 
 set -uo pipefail
 
-sysfs=${OMARCHY_SYSFS:-/sys}
-state=${OMARCHY_MAC_DISPLAYS_STATE:-/run/omarchy-mac}
-plymouth=${OMARCHY_PLYMOUTH:-/usr/bin/plymouth}
-lid_state=${OMARCHY_LID_STATE:-/usr/lib/omarchy/mac-boot/lid-state}
-logger=${OMARCHY_LOGGER:-/usr/bin/logger}
+sysfs=${SIGMAOS_SYSFS:-/sys}
+state=${SIGMAOS_MAC_DISPLAYS_STATE:-/run/sigmaos-mac}
+plymouth=${SIGMAOS_PLYMOUTH:-/usr/bin/plymouth}
+lid_state=${SIGMAOS_LID_STATE:-/usr/lib/sigmaos/mac-boot/lid-state}
+logger=${SIGMAOS_LOGGER:-/usr/bin/logger}
 held=$state/external-displays-held
 released=$state/external-displays-released
 
 # udev drops a RUN program's output, so the hold logs to the journal.
 note() {
-  "$logger" -t omarchy-mac-external-displays -- "$*" 2>/dev/null || true
+  "$logger" -t sigmaos-mac-external-displays -- "$*" 2>/dev/null || true
 }
 
 lock() {
@@ -100,13 +100,13 @@ hold() {
 # A connector that cannot be turned on stays in the list for a restart.
 release() {
   local connector card cards=() still=() uuid status=0
-  lock || echo "omarchy-mac-external-displays: releasing without the lock" >&2
+  lock || echo "sigmaos-mac-external-displays: releasing without the lock" >&2
   : >"$released" || status=1
   [[ -f $held ]] || return "$status"
   while IFS= read -r connector; do
     [[ $connector =~ ^card[0-9]+-[A-Za-z0-9-]+$ ]] || continue
     if ! printf 'detect\n' >"$sysfs/class/drm/$connector/status"; then
-      echo "omarchy-mac-external-displays: could not turn $connector back on" >&2
+      echo "sigmaos-mac-external-displays: could not turn $connector back on" >&2
       still+=("$connector")
       status=1
       continue
@@ -121,11 +121,11 @@ release() {
   fi
   # A synthetic uevent's arguments must be alphanumeric (lib/kobject_uevent.c).
   for card in "${cards[@]}"; do
-    if read -r uuid <"${OMARCHY_UUID_SOURCE:-/proc/sys/kernel/random/uuid}" &&
-      printf 'change %s OMARCHYMACDISPLAYS=1\n' "$uuid" >"$sysfs/class/drm/$card/uevent"; then
-      echo "omarchy-mac-external-displays: turned the external displays on $card back on"
+    if read -r uuid <"${SIGMAOS_UUID_SOURCE:-/proc/sys/kernel/random/uuid}" &&
+      printf 'change %s SIGMAOSMACDISPLAYS=1\n' "$uuid" >"$sysfs/class/drm/$card/uevent"; then
+      echo "sigmaos-mac-external-displays: turned the external displays on $card back on"
     else
-      echo "omarchy-mac-external-displays: could not signal $card; its displays come on at the next hotplug" >&2
+      echo "sigmaos-mac-external-displays: could not signal $card; its displays come on at the next hotplug" >&2
       status=1
     fi
   done

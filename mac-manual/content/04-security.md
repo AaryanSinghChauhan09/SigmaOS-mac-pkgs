@@ -20,13 +20,13 @@ The next boot unlocks the disk with your password. At the prompt the built-in ke
 
 ## Changing passwords
 
-Change passwords under _Update > Password_ in the Omarchy menu, as on x86. On a Mac your disk password and your login password start out the same, but each changes on its own: _Drive Encryption_ changes only the disk password, and _User_ only the login password. A disk password change is recorded step by step, so an interruption resumes rather than leaving the disk half changed. If you no longer know your password, see the next section.
+Change passwords under _Update > Password_ in the SigmaOS menu, as on x86. On a Mac your disk password and your login password start out the same, but each changes on its own: _Drive Encryption_ changes only the disk password, and _User_ only the login password. A disk password change is recorded step by step, so an interruption resumes rather than leaving the disk half changed. If you no longer know your password, see the next section.
 
 ## If you forget your password
 
 As on x86, no other key opens the disk: without the password its data cannot be read. Reinstall with the installer app to use the Mac again.
 
-A Mac set up before Omarchy dropped the recovery passphrase keeps it as a second password for the disk. It still unlocks the disk at the prompt, and a password change leaves it as it is, but it no longer offers to set a new password.
+A Mac set up before SigmaOS dropped the recovery passphrase keeps it as a second password for the disk. It still unlocks the disk at the prompt, and a password change leaves it as it is, but it no longer offers to set a new password.
 
 ## Turning on Touch ID
 

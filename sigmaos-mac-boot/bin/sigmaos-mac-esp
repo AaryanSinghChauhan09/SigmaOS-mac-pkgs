@@ -1,9 +1,9 @@
 #!/bin/bash
 
-# omarchy:summary=Print where the system ESP of this Apple Silicon Mac is mounted
-# omarchy:hidden=true
+# sigmaos:summary=Print where the system ESP of this Apple Silicon Mac is mounted
+# sigmaos:hidden=true
 
-# Limine, its menu and the UKI live on the ESP that U-Boot boots from. Omarchy
+# Limine, its menu and the UKI live on the ESP that U-Boot boots from. SigmaOS
 # mounts it at /boot/efi; installs from before that, and Asahi's own images,
 # mount it at /boot, where the kernels share the filesystem with it. The ESP is
 # the partition the device tree names (asahi,efi-system-partition, as
@@ -15,7 +15,7 @@ set -uo pipefail
 
 # Tests may name another device-tree node; root always reads the live one.
 esp_node=/proc/device-tree/chosen/asahi,efi-system-partition
-(( EUID == 0 )) || esp_node=${OMARCHY_ESP_PARTUUID_FILE:-$esp_node}
+(( EUID == 0 )) || esp_node=${SIGMAOS_ESP_PARTUUID_FILE:-$esp_node}
 
 esp_uuid=""
 [[ ! -r $esp_node ]] || esp_uuid=$(tr -d '\0' <"$esp_node" | tr '[:upper:]' '[:lower:]')
@@ -28,5 +28,5 @@ for candidate in /boot/efi /boot; do
   exit 0
 done
 
-echo "omarchy-mac-esp: the system ESP${esp_uuid:+ (PARTUUID=$esp_uuid)} is not mounted at /boot/efi or /boot" >&2
+echo "sigmaos-mac-esp: the system ESP${esp_uuid:+ (PARTUUID=$esp_uuid)} is not mounted at /boot/efi or /boot" >&2
 exit 1

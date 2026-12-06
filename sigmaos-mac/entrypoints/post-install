@@ -1,7 +1,7 @@
 #!/bin/bash -p
 
-# omarchy-lifecycle-dispatch post-install <app>, run as the user once an
-# installer put <app> in place and did Omarchy's own setup of it. A
+# sigmaos-lifecycle-dispatch post-install <app>, run as the user once an
+# installer put <app> in place and did SigmaOS's own setup of it. A
 # Chromium-family browser gets the Mac user setup again, which turns its
 # hardware decode off in the flags file the installer just wrote; Steam gets
 # its FEX launcher (through sudo, from the installer's terminal) and the
@@ -20,16 +20,16 @@ fi
 [[ -n ${HOME:-} ]] || HOME=$(getent passwd "$EUID" | cut -d: -f6)
 export HOME
 # Unprivileged tests stage the package under a fixture root.
-root=${OMARCHY_MAC_ROOT:-}
+root=${SIGMAOS_MAC_ROOT:-}
 case $1 in
   chromium | chrome | edge | brave | brave-origin)
-    exec "$root/usr/bin/omarchy-mac-setup-user" ${root:+"$root"}
+    exec "$root/usr/bin/sigmaos-mac-setup-user" ${root:+"$root"}
     ;;
   steam)
     # Called directly, it re-checks the platform as the setup commands do.
-    if omarchy-hw-apple-silicon; then
-      sudo "$root/usr/lib/omarchy-mac/steam-launcher"
-      omarchy-launch-steam --prepare
+    if sigmaos-hw-apple-silicon; then
+      sudo "$root/usr/lib/sigmaos-mac/steam-launcher"
+      sigmaos-launch-steam --prepare
     fi
     ;;
 esac

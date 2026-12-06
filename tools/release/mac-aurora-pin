@@ -15,8 +15,8 @@
 # to. promote is mac-release for the Aurora set (linux-aurora, m1n1-aurora):
 # widen channel membership, then bin/repo advance --arch aarch64.
 #
-# The fork lane is omarchy-pkgs bin/mac-aurora-pin, moved: it pins
-# pkgbuilds/linux-aurora-<lane> of maralcbr/omarchy-pkgs asahi-quattro (edge:
+# The fork lane is sigmaos-pkgs bin/mac-aurora-pin, moved: it pins
+# pkgbuilds/linux-aurora-<lane> of maralcbr/sigmaos-pkgs asahi-quattro (edge:
 # aurora-wip, rc: aurora-rc; stable promotes the rc recipe's qualified pin)
 # and consults the lane's latest published INPUTS digest.
 #
@@ -37,7 +37,7 @@ fi
 ROOT=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
 REPO=aurora-silicon/linux
 ARCHIVE_PREFIX=https://github.com/$REPO/archive
-FORK_REPO=${ASAHI_QUATTRO_REPOSITORY:-maralcbr/omarchy-pkgs}
+FORK_REPO=${ASAHI_QUATTRO_REPOSITORY:-maralcbr/sigmaos-pkgs}
 FORK_GIT=${MAC_AURORA_FORK_GIT:-https://github.com/$FORK_REPO.git}
 FORK_BRANCH=asahi-quattro
 
@@ -213,7 +213,7 @@ finish_in_clone() {
     say "dry run: would open a pull request on $pr_repo ($pr_branch -> $base): $title"
     return 0
   fi
-  load_mac_settings "${MAC_RELEASE_CONFIG:-${ASAHI_RELEASE_CONFIG:-${XDG_CONFIG_HOME:-$HOME/.config}/omarchy/mac-release.conf}}"
+  load_mac_settings "${MAC_RELEASE_CONFIG:-${ASAHI_RELEASE_CONFIG:-${XDG_CONFIG_HOME:-$HOME/.config}/sigmaos/mac-release.conf}}"
   [[ -n $author_name && -n $author_email ]] ||
     fail "a pull request needs MAC_RELEASE_AUTHOR_NAME and MAC_RELEASE_AUTHOR_EMAIL (settings file or environment)"
   git -C "$pkgs" checkout --quiet -B "$pr_branch"
@@ -227,7 +227,7 @@ finish_in_clone() {
 }
 
 # ── fork lane ───────────────────────────────────────────────────────────────
-# omarchy-pkgs bin/mac-aurora-pin's rules, on one recipe directory.
+# sigmaos-pkgs bin/mac-aurora-pin's rules, on one recipe directory.
 
 # A recipe without comments, pkgrel and _desc: what stable must share with rc.
 normalized() {

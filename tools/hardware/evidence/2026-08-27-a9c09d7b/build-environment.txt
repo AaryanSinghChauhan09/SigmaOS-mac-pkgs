@@ -1,12 +1,12 @@
 schema_version=1
 verification_kind=apple-build-environment
-omarchy_iso_source_commit=0c1dbd071cd271c62b7d45dfbaa777eaaf6742c1
+sigmaos_iso_source_commit=0c1dbd071cd271c62b7d45dfbaa777eaaf6742c1
 archiso_source_commit=424e78130db2af6c1ceb55b442d7914b1109ff2b
 source_date_epoch=1787832096
 build_image=menci/archlinuxarm@sha256:1245992a2b371b5aeeede7dae44937ab29dc446e9e77abe263b99b02e5c1813d
 architecture=aarch64
 media_target=aarch64/apple-silicon
-artifact_filename=omarchy-2026.08.27-aarch64.iso
+artifact_filename=sigmaos-2026.08.27-aarch64.iso
 artifact_size=3414591488
 artifact_sha256=a9c09d7bc510e16275b4721f5e854bae8ade9b392f0a86ad4d3790bf152ffb8f
 platform_snapshot_sha256=3eb9bdb1edc9d145d854efba7f521fd6c90f5189bb8a4b7ae80b368664092a7e
@@ -208,7 +208,7 @@ nodejs 26.8.0-1
 nodejs-nopt 10.0.1-1
 npm 12.0.2-1
 npth 1.8-1
-omarchy-keyring 20251027-1
+sigmaos-keyring 20251027-1
 oniguruma 6.9.10-1
 openssl 3.6.4-1
 p11-kit 0.26.5-1

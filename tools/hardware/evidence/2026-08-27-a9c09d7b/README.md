@@ -3,9 +3,9 @@
 Status: static structure and complete isolated build verified; physical boot,
 installation, reproducible bytes, and release remain unverified
 
-This directory belongs to the active `omarchy-mx-mac` project. It records the
+This directory belongs to the active `sigmaos-mx-mac` project. It records the
 first Apple Silicon ISO accepted by the format-aware verifier in the dedicated
-`phase3-arm-build` AArch64 Lima VM. The historical `omarchy-mac` fork was not a
+`phase3-arm-build` AArch64 Lima VM. The historical `sigmaos-mac` fork was not a
 source, synchronization target, or release authority.
 
 ## Bound identities
@@ -19,7 +19,7 @@ source, synchronization target, or release authority.
   `sha256:1245992a2b371b5aeeede7dae44937ab29dc446e9e77abe263b99b02e5c1813d`
 - embedded `SOURCE_DATE_EPOCH`: `1787832096` (`2026-08-27T12:01:36Z`)
 - distributed filename:
-  `omarchy-2026.08.27-aarch64-apple-silicon-quattro.iso`
+  `sigmaos-2026.08.27-aarch64-apple-silicon-quattro.iso`
 - ISO size: 3,414,591,488 bytes
 - ISO SHA-256:
   `a9c09d7bc510e16275b4721f5e854bae8ade9b392f0a86ad4d3790bf152ffb8f`

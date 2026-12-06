@@ -19,4 +19,4 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
   udev \
   && rm -rf /var/lib/apt/lists/*
 
-COPY container/ /usr/local/lib/omarchy-asahi-vm/
+COPY container/ /usr/local/lib/sigmaos-asahi-vm/

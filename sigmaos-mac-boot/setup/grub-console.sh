@@ -112,6 +112,20 @@ sigmaos-hw-apple-silicon || return 0
   cmdline=$(grub_console_get GRUB_CMDLINE_LINUX)
   read -ra words <<<"$cmdline"
   wanted_cmdline=$(grub_console_device_wait "$(sigmaos-mac-initramfs-hooks 2>/dev/null || true)" "$cmdline")
+  # Aurora's native ARM64 Steam launcher requests inherited 4K user pages.
+  # The kernel keeps this support off until boot enables it. GRUB defaults
+  # also feed Limine, so set it here for both loaders. Keep an owner's
+  # explicit user4k= choice in either variable, including user4k=off.
+  if [[ $(sigmaos-mac-kernel 2>/dev/null) == linux-aurora ]]; then
+    read -ra default_words <<<"$(grub_console_get GRUB_CMDLINE_LINUX_DEFAULT)"
+    has_user4k=0
+    for word in "${words[@]}" "${default_words[@]}"; do
+      [[ $word != user4k=* ]] || has_user4k=1
+    done
+    if (( ! has_user4k )); then
+      wanted_cmdline="${wanted_cmdline:+$wanted_cmdline }user4k=on"
+    fi
+  fi
   display=$(grub_console_t8132_display "$cmdline $(grub_console_get GRUB_CMDLINE_LINUX_DEFAULT)")
   wanted_cmdline="$wanted_cmdline${wanted_cmdline:+${display:+ }}$display"
   # Words unchanged: the line stays as the Mac wrote it, spacing and all.

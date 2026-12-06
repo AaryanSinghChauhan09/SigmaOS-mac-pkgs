@@ -6,9 +6,9 @@ Bulky or binary artifacts (build logs, state archives, images) are never committ
 
 `tools/hardware/evidence-verify` checks both rules: committed files stay text (no NUL bytes) and at most 64 KiB, and every artifact entry is well formed and pinned. `tools/hardware/evidence-verify --fetch` downloads each artifact and compares its size and hash.
 
-## Records carried over from omarchy-mx-mac
+## Records carried over from sigmaos-mx-mac
 
-The seven records dated 2026-08-27 to 2026-08-29 were copied byte for byte from `maralcbr/omarchy-mx-mac` at `cf0606c65cce20f123eb37cf465eacdb6168862b` (`evidence/apple-silicon/`), so the hashes their READMEs quote still hold. Their text speaks from that repository: "this directory" and "beside this file" refer to the original layout. Their three bulky artifacts stay in that repository at that commit and are listed in `artifacts.tsv`.
+The seven records dated 2026-08-27 to 2026-08-29 were copied byte for byte from `maralcbr/sigmaos-mx-mac` at `cf0606c65cce20f123eb37cf465eacdb6168862b` (`evidence/apple-silicon/`), so the hashes their READMEs quote still hold. Their text speaks from that repository: "this directory" and "beside this file" refer to the original layout. Their three bulky artifacts stay in that repository at that commit and are listed in `artifacts.tsv`.
 
 ## Adding a record
 

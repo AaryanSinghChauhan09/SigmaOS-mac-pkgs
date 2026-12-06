@@ -4,11 +4,11 @@
 Type = Path
 Operation = Install
 Operation = Upgrade
-Target = usr/lib/omarchy-mac/touchid-pam
+Target = usr/lib/sigmaos-mac/touchid-pam
 Target = usr/lib/security/pam_aurora_touchid.so
 
 [Action]
 Description = Updating Touch ID's PAM lines...
 When = PostTransaction
 # Skipped in a chroot or an unbooted root; never fails the transaction.
-Exec = /usr/bin/sh -c 'systemd-detect-virt --quiet --chroot || ! systemd-notify --booted || /usr/lib/omarchy-mac/touchid-pam || true'
+Exec = /usr/bin/sh -c 'systemd-detect-virt --quiet --chroot || ! systemd-notify --booted || /usr/lib/sigmaos-mac/touchid-pam || true'

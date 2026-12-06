@@ -1,6 +1,6 @@
 # Sourced by check. Lists are relative to the repository root.
-lists=(install/omarchy-base.packages install/omarchy-aarch64.packages)
-packages=(omarchy omarchy-settings linux)
-forbidden_repos=('asahi*' omarchy-aarch64)
+lists=(install/sigmaos-base.packages install/sigmaos-aarch64.packages)
+packages=(sigmaos sigmaos-settings linux)
+forbidden_repos=('asahi*' sigmaos-aarch64)
 forbidden_packages=("${mac_only[@]}")
-transitions=(omarchy omarchy-settings)
+transitions=(sigmaos sigmaos-settings)

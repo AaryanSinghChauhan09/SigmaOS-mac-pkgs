@@ -1,26 +1,26 @@
 #!/bin/bash
 
-# omarchy:summary=Check that the boot files match the installed Apple Silicon kernel and m1n1
-# omarchy:args=[--boot-chain] [linux-aurora|linux-asahi]
-# omarchy:hidden=true
-# omarchy:requires-sudo=true
+# sigmaos:summary=Check that the boot files match the installed Apple Silicon kernel and m1n1
+# sigmaos:args=[--boot-chain] [linux-aurora|linux-asahi]
+# sigmaos:hidden=true
+# sigmaos:requires-sudo=true
 
 # Compare the installed kernel, initramfs, boot menu, LUKS state and stage-two
 # m1n1 image with the installed package files. Read the ESP through a private
 # read-only mount; never regenerate boot files or mutate a release channel.
 # An explicit pending-reboot override checks installed boot files only. An
 # encrypted root unlocks through sd-encrypt and crypttab, or on a GRUB Mac
-# installed before Omarchy's images through busybox encrypt and cryptdevice=;
+# installed before SigmaOS's images through busybox encrypt and cryptdevice=;
 # either way the image must carry the keyboard layout its passphrase prompt
 # types with.
 #
-# --boot-chain checks only what the next boot reads, for omarchy update's
+# --boot-chain checks only what the next boot reads, for sigmaos update's
 # update-verify: the kernel, initramfs, unlock settings and prompt layout,
 # device trees, m1n1 stage 2, U-Boot and Limine. It holds only the kernel
 # image, device trees and m1n1 against their package mtree, checks the kernel
 # the boot menu starts first when both kernels are installed, and leaves out
 # LUKS keyslots and provisioning leftovers and an m1n1 image its owner took
-# over with M1N1_UPDATE_DISABLED. OMARCHY_BOOT_CHECK_ROLLBACK_ESP=1, from a
+# over with M1N1_UPDATE_DISABLED. SIGMAOS_BOOT_CHECK_ROLLBACK_ESP=1, from a
 # snapshot restore across a boot update, leaves out the ESP's Limine and
 # m1n1/boot.bin: they booted that snapshot, and may be newer than its packages.
 #
@@ -29,7 +29,7 @@
 
 set -euo pipefail
 
-root=${OMARCHY_BOOT_CHECK_ROOT:-}
+root=${SIGMAOS_BOOT_CHECK_ROOT:-}
 declare -A bootloaders=([linux-aurora]="m1n1-aurora aura" [linux-asahi]=m1n1)
 
 fail() {
@@ -43,7 +43,7 @@ path() {
 
 case "${1:-}" in
   -h | --help)
-    echo "Usage: omarchy-apple-silicon-boot-check [--boot-chain] [linux-aurora|linux-asahi]"
+    echo "Usage: sigmaos-apple-silicon-boot-check [--boot-chain] [linux-aurora|linux-asahi]"
     exit 0
     ;;
 esac
@@ -80,11 +80,11 @@ limine_esp_path() {
 }
 
 # The kernel the boot menu starts: the first kernel entry in Limine's menu,
-# where the tool writes the Omarchy block first and Omarchy's default_entry
+# where the tool writes the SigmaOS block first and SigmaOS's default_entry
 # points, else GRUB's first entry. A default_entry or GRUB_DEFAULT pointed
 # elsewhere is not followed.
 menu_kernel() {
-  if [[ -e $(path /var/lib/omarchy/limine.enabled) && -f $(path /etc/default/limine) ]]; then
+  if [[ -e $(path /var/lib/sigmaos/limine.enabled) && -f $(path /etc/default/limine) ]]; then
     sudo awk '{ sub(/^[[:space:]]+/, "") } /^\/\/linux-(aurora|asahi)$/ { print substr($0, 3); exit }' \
       "$(path "$(limine_esp_path)/limine.conf")" 2>/dev/null
   else
@@ -202,10 +202,10 @@ image_sha=$(sudo sha256sum "$(path "${images[0]}")" | cut -d' ' -f1)
 [[ $boot_sha == "$image_sha" ]] ||
   fail "/boot/vmlinuz-$kernel is not the $kver kernel $kernel installed"
 
-running_kver=${OMARCHY_BOOT_CHECK_UNAME:-$(uname -r)}
+running_kver=${SIGMAOS_BOOT_CHECK_UNAME:-$(uname -r)}
 pending_reboot=0
 if [[ $running_kver != "$kver" ]]; then
-  if [[ ${OMARCHY_BOOT_CHECK_ALLOW_PENDING_REBOOT:-0} == "1" ]]; then
+  if [[ ${SIGMAOS_BOOT_CHECK_ALLOW_PENDING_REBOOT:-0} == "1" ]]; then
     pending_reboot=1
   else
     # Another installed kernel, such as linux-aurora-wip picked in the menu.
@@ -220,7 +220,7 @@ fi
 # A Limine Mac (install/hardware/apple/limine-boot.sh) boots the UKI from
 # Limine's menu and GRUB is not part of its boot; a GRUB Mac boots grub.cfg.
 limine_mac=0
-[[ -e $(path /var/lib/omarchy/limine.enabled) && -f $(path /etc/default/limine) ]] && limine_mac=1
+[[ -e $(path /var/lib/sigmaos/limine.enabled) && -f $(path /etc/default/limine) ]] && limine_mac=1
 
 has_objcopy=0
 if command -v objcopy >/dev/null 2>&1; then
@@ -230,9 +230,9 @@ fi
 if (( limine_mac )); then
   limine_esp=$(limine_esp_path)
   [[ $limine_esp == /* ]] || fail "/etc/default/limine names no ESP_PATH"
-  limine_uki=$(path "$limine_esp/EFI/Linux/omarchy_$kernel.efi")
-  sudo test -f "$limine_uki" || fail "$limine_esp/EFI/Linux/omarchy_$kernel.efi (the Limine UKI) is missing"
-  initramfs_label="the initramfs inside $limine_esp/EFI/Linux/omarchy_$kernel.efi"
+  limine_uki=$(path "$limine_esp/EFI/Linux/sigmaos_$kernel.efi")
+  sudo test -f "$limine_uki" || fail "$limine_esp/EFI/Linux/sigmaos_$kernel.efi (the Limine UKI) is missing"
+  initramfs_label="the initramfs inside $limine_esp/EFI/Linux/sigmaos_$kernel.efi"
   if (( has_objcopy )); then
     initramfs_image=$workdir/uki.initrd
     sudo objcopy -O binary --only-section=.initrd "$limine_uki" "$initramfs_image" 2>/dev/null &&
@@ -294,7 +294,7 @@ sd_encrypt_in_initramfs() {
     grep -Eq '(^|/)usr/bin/systemd-cryptsetup$' "$workdir/initramfs"
 }
 
-# A Mac installed before Omarchy's images can unlock its root in mkinitcpio's
+# A Mac installed before SigmaOS's images can unlock its root in mkinitcpio's
 # busybox init: the encrypt hook and a cryptdevice= on GRUB's kernel line.
 # Busybox is recognised positively: its init_functions and the encrypt
 # runtime hook, and no systemd init or cryptsetup generator (an image with
@@ -345,7 +345,7 @@ if [[ -f $crypttab ]] && sudo grep -Eq '^[[:space:]]*root[[:space:]]' "$crypttab
   has_crypttab_root=1
 fi
 if (( busybox_luks )); then
-  : # Unlocked by cryptdevice= above; Omarchy's sd-encrypt provisioning is not this Mac's.
+  : # Unlocked by cryptdevice= above; SigmaOS's sd-encrypt provisioning is not this Mac's.
 elif (( has_crypttab_root )); then
   crypttab_uuid=$(sudo awk '/^[[:space:]]*root[[:space:]]/ {
     if ($2 ~ /^UUID=/) { sub(/^UUID=/, "", $2); print $2; exit }
@@ -381,11 +381,11 @@ elif (( has_crypttab_root )); then
   # First-boot window: throwaway keyfile and rd.luks.key= are allowed until
   # owner provisioning finishes (v3 item 1e). After that both must be gone,
   # the throwaway keyslot retired, and encrypt.state phase=finished.
-  if (( ! boot_chain )) && [[ ! -f $(path /var/lib/omarchy/provisioning/luks-key) && ! -f $(path /var/lib/omarchy/mac-first-boot/pending) ]]; then
+  if (( ! boot_chain )) && [[ ! -f $(path /var/lib/sigmaos/provisioning/luks-key) && ! -f $(path /var/lib/sigmaos/mac-first-boot/pending) ]]; then
     (( limine_mac )) || ! sudo grep -q 'rd.luks.key=' "$grub_cfg" ||
       fail "/boot/grub/grub.cfg still has rd.luks.key= after provisioning"
-    [[ ! -e $(path /boot/omarchy/luks-key) ]] ||
-      fail "/boot/omarchy/luks-key still exists after provisioning"
+    [[ ! -e $(path /boot/sigmaos/luks-key) ]] ||
+      fail "/boot/sigmaos/luks-key still exists after provisioning"
 
     spec=$(sudo awk '/^[[:space:]]*root[[:space:]]/ { print $2; exit }' "$crypttab")
     case $spec in
@@ -397,18 +397,18 @@ elif (( has_crypttab_root )); then
     luks_dump=$(sudo cryptsetup luksDump "$luks_dev" 2>/dev/null) ||
       fail "cannot read LUKS keyslots on $luks_dev after provisioning"
 
-    encrypt_state=$(path /boot/omarchy/encrypt.state)
-    [[ -f $encrypt_state ]] || fail "/boot/omarchy/encrypt.state is missing after provisioning"
+    encrypt_state=$(path /boot/sigmaos/encrypt.state)
+    [[ -f $encrypt_state ]] || fail "/boot/sigmaos/encrypt.state is missing after provisioning"
     grep -Fxq 'format=1' "$encrypt_state" ||
-      fail "/boot/omarchy/encrypt.state is not format=1"
+      fail "/boot/sigmaos/encrypt.state is not format=1"
     grep -Fxq 'phase=finished' "$encrypt_state" ||
-      fail "/boot/omarchy/encrypt.state is not phase=finished after provisioning"
+      fail "/boot/sigmaos/encrypt.state is not phase=finished after provisioning"
     owner_slot=$(awk -F= '$1 == "owner_slot" { print $2; exit }' "$encrypt_state")
     recovery_slot=$(awk -F= '$1 == "recovery_slot" { print $2; exit }' "$encrypt_state")
     [[ -n $owner_slot ]] ||
-      fail "/boot/omarchy/encrypt.state does not record owner_slot after provisioning"
+      fail "/boot/sigmaos/encrypt.state does not record owner_slot after provisioning"
     [[ $owner_slot != "$recovery_slot" ]] ||
-      fail "/boot/omarchy/encrypt.state records the same slot for owner and recovery"
+      fail "/boot/sigmaos/encrypt.state records the same slot for owner and recovery"
 
     # Setup keeps the owner's slot alone; a Mac set up with a recovery key
     # records that slot too and keeps it.
@@ -442,13 +442,13 @@ if (( limine_mac )); then
   # one checked here.
   first_kernel=$(sudo awk '{ sub(/^[[:space:]]+/, "") } /^\/\/[^\/]/ { print substr($0, 3); exit }' "$limine_cfg")
   [[ $first_kernel == "$kernel" ]] ||
-    fail "$limine_esp/limine.conf starts ${first_kernel:-no kernel} first, not $kernel; put $kernel first in BOOT_ORDER in /etc/default/limine, then run sudo omarchy-mac-boot-update"
-  sudo grep -Fq "/EFI/Linux/omarchy_$kernel.efi" "$limine_cfg" ||
+    fail "$limine_esp/limine.conf starts ${first_kernel:-no kernel} first, not $kernel; put $kernel first in BOOT_ORDER in /etc/default/limine, then run sudo sigmaos-mac-boot-update"
+  sudo grep -Fq "/EFI/Linux/sigmaos_$kernel.efi" "$limine_cfg" ||
     fail "$limine_esp/limine.conf does not boot the $kernel UKI"
-  [[ ${OMARCHY_BOOT_CHECK_ROLLBACK_ESP:-0} == 1 ]] ||
+  [[ ${SIGMAOS_BOOT_CHECK_ROLLBACK_ESP:-0} == 1 ]] ||
     sudo cmp -s "$limine_efi" "$(path "$limine_esp/EFI/BOOT/BOOTAA64.EFI")" ||
     fail "$limine_esp/EFI/BOOT/BOOTAA64.EFI is not the installed Limine"
-  # The first kernel entry's cmdline: the tool writes the Omarchy block first.
+  # The first kernel entry's cmdline: the tool writes the SigmaOS block first.
   limine_cmdline=$(sudo awk -v entry="//$kernel" '
     { line = $0; sub(/^[[:space:]]+/, "", line) }
     line == entry { inside = 1; next }
@@ -462,25 +462,25 @@ if (( limine_mac )); then
     line == entry { inside = 1; next }
     inside && $1 == "path:" { sub(/^[[:space:]]*path:[[:space:]]*/, ""); print; exit }
   ' "$limine_cfg")
-  [[ $limine_path == "boot():/EFI/Linux/omarchy_$kernel.efi#"* ]] ||
-    fail "the Limine $kernel entry does not name a hash-verified omarchy_$kernel.efi"
+  [[ $limine_path == "boot():/EFI/Linux/sigmaos_$kernel.efi#"* ]] ||
+    fail "the Limine $kernel entry does not name a hash-verified sigmaos_$kernel.efi"
   [[ $(sudo b2sum "$limine_uki" | cut -d' ' -f1) == "${limine_path##*#}" ]] ||
-    fail "$limine_esp/EFI/Linux/omarchy_$kernel.efi does not match the hash in limine.conf"
+    fail "$limine_esp/EFI/Linux/sigmaos_$kernel.efi does not match the hash in limine.conf"
   if (( has_objcopy )); then
     uki_kernel=$workdir/uki.linux
     sudo objcopy -O binary --only-section=.linux "$limine_uki" "$uki_kernel" 2>/dev/null ||
-      fail "$limine_esp/EFI/Linux/omarchy_$kernel.efi has no kernel section"
+      fail "$limine_esp/EFI/Linux/sigmaos_$kernel.efi has no kernel section"
     kernel_size=$(sudo stat -c %s "$(path "${images[0]}")")
     (( $(sudo stat -c %s "$uki_kernel") >= kernel_size )) && sudo cmp -s -n "$kernel_size" "$(path "${images[0]}")" "$uki_kernel" ||
-      fail "$limine_esp/EFI/Linux/omarchy_$kernel.efi does not carry the installed $kver kernel"
+      fail "$limine_esp/EFI/Linux/sigmaos_$kernel.efi does not carry the installed $kver kernel"
   else
     echo "Apple Silicon boot check: objcopy (binutils) is not installed; not checking the kernel inside the UKI" >&2
   fi
   limine_root=$(grep -Eo 'root=[^[:space:]]+' <<<"$limine_cmdline" | tail -n 1 || true)
   [[ $limine_root == root=UUID=* ]] || fail "the Limine $kernel entry does not set root=UUID="
-  # The root filesystem as omarchy-mac-limine-cmdline reads it: fstab's row,
+  # The root filesystem as sigmaos-mac-limine-cmdline reads it: fstab's row,
   # else the mounted root, and a snapshot boot's overlay (no fstab row) is
-  # Omarchy's btrfs @. btrfs boots the subvolume fstab mounts; any other
+  # SigmaOS's btrfs @. btrfs boots the subvolume fstab mounts; any other
   # filesystem refuses subvol= and drops to the emergency shell.
   root_fstype="" root_options=""
   read -r root_fstype root_options < <(awk '$1 !~ /^#/ && $2 == "/" { print $3, $4; exit }' "$(path /etc/fstab)" 2>/dev/null) || true
@@ -516,7 +516,7 @@ if (( limine_mac )); then
     mapper_uuid=$(sudo blkid -o value -s UUID /dev/mapper/root 2>/dev/null || true)
     [[ -z $mapper_uuid || ${limine_root#root=UUID=} == "$mapper_uuid" ]] ||
       fail "the Limine $kernel entry root=UUID= does not name the filesystem on /dev/mapper/root"
-    if (( ! boot_chain )) && [[ ! -f $(path /var/lib/omarchy/provisioning/luks-key) && ! -f $(path /var/lib/omarchy/mac-first-boot/pending) ]]; then
+    if (( ! boot_chain )) && [[ ! -f $(path /var/lib/sigmaos/provisioning/luks-key) && ! -f $(path /var/lib/sigmaos/mac-first-boot/pending) ]]; then
       grep -q 'rd.luks.key=' <<<"$limine_cmdline" &&
         fail "the Limine $kernel entry still has rd.luks.key= after provisioning"
     fi
@@ -532,8 +532,8 @@ fi
 # next rebuild. On a live systemd Mac a failed systemd-vconsole-setup this boot
 # is reported as a warning: the image was right, yet the prompt typed with the
 # kernel's US map.
-# Installed next to /usr/lib/omarchy-mac/boot; in the source tree, in ../lib.
-layout_lib=$(dirname -- "$(realpath -- "$0")")/../lib/omarchy-mac/boot/boot-image-layout.sh
+# Installed next to /usr/lib/sigmaos-mac/boot; in the source tree, in ../lib.
+layout_lib=$(dirname -- "$(realpath -- "$0")")/../lib/sigmaos-mac/boot/boot-image-layout.sh
 [[ -r $layout_lib ]] || layout_lib=$(dirname -- "$(realpath -- "$0")")/../lib/boot-image-layout.sh
 # shellcheck source=../lib/boot-image-layout.sh
 source "$layout_lib"
@@ -546,9 +546,9 @@ if (( has_crypttab_root || busybox_luks )) && [[ -f $host_vconsole ]]; then
       initrd_dir=$workdir/vconsole-initrd
       mkdir -p "$initrd_dir"
       if (( limine_mac )); then
-        rebuild="sudo omarchy-mac-boot-update"
+        rebuild="sudo sigmaos-mac-boot-update"
       else
-        rebuild="sudo /usr/bin/mkinitcpio -P && sudo omarchy-mac-boot-update"
+        rebuild="sudo /usr/bin/mkinitcpio -P && sudo sigmaos-mac-boot-update"
       fi
       # Both archives: mkinitcpio keeps files that are already compressed, the
       # KEYMAP's .map.gz among them, in the early one.
@@ -563,7 +563,7 @@ if (( has_crypttab_root || busybox_luks )) && [[ -f $host_vconsole ]]; then
       fi
       sudo rm -rf "$initrd_dir"
     fi
-    if (( ! busybox_luks )) && [[ -z $root || ${OMARCHY_BOOT_CHECK_LIVE_JOURNAL:-0} == 1 ]]; then
+    if (( ! busybox_luks )) && [[ -z $root || ${SIGMAOS_BOOT_CHECK_LIVE_JOURNAL:-0} == 1 ]]; then
       vconsole_failure=$(sudo journalctl -b --no-pager -o cat -u systemd-vconsole-setup.service 2>/dev/null |
         grep -E -m1 "Failed with result|failed with exit status|status=[1-9]" || true)
       [[ -z $vconsole_failure ]] ||
@@ -574,7 +574,7 @@ fi
 
 # Package-owned device tree overlays, applied the way /etc/default/update-m1n1
 # applies them (dtb-overlays.sh).
-overlay_lib=$(dirname -- "$(realpath -- "$0")")/../lib/omarchy-mac/boot/dtb-overlays.sh
+overlay_lib=$(dirname -- "$(realpath -- "$0")")/../lib/sigmaos-mac/boot/dtb-overlays.sh
 [[ -r $overlay_lib ]] || overlay_lib=$(dirname -- "$(realpath -- "$0")")/../lib/dtb-overlays.sh
 # shellcheck source=../lib/dtb-overlays.sh
 source "$overlay_lib"
@@ -598,7 +598,7 @@ bind_read_only() {
 }
 
 mount_system_esp() {
-  mountpoint=$(sudo mktemp -d "$(path /run)/omarchy-esp.XXXXXX") || fail "cannot make a private mountpoint"
+  mountpoint=$(sudo mktemp -d "$(path /run)/sigmaos-esp.XXXXXX") || fail "cannot make a private mountpoint"
   esp_uuid=""
   esp_node=$(path /proc/device-tree/chosen/asahi,efi-system-partition)
   [[ ! -r $esp_node ]] || esp_uuid=$(tr -d '\0' <"$esp_node")
@@ -628,9 +628,9 @@ mount_system_esp() {
 limine_on_system_esp() {
   local file
   if (( limine_mac )); then
-    for file in EFI/BOOT/BOOTAA64.EFI limine.conf "EFI/Linux/omarchy_$kernel.efi"; do
+    for file in EFI/BOOT/BOOTAA64.EFI limine.conf "EFI/Linux/sigmaos_$kernel.efi"; do
       sudo cmp -s "$(path "$limine_esp/$file")" "$mountpoint/$file" ||
-        fail "$limine_esp/$file is not the one on the system ESP ($esp), which U-Boot boots; point ESP_PATH in /etc/default/limine at that ESP's mountpoint, then run sudo omarchy-mac-boot-update and omarchy update"
+        fail "$limine_esp/$file is not the one on the system ESP ($esp), which U-Boot boots; point ESP_PATH in /etc/default/limine at that ESP's mountpoint, then run sudo sigmaos-mac-boot-update and sigmaos update"
     done
   fi
 }
@@ -644,7 +644,7 @@ report_running_release() {
 }
 
 # Aurora's update-m1n1 hands Stage 2 to its bootchain.py (aurora-stage2.sh).
-aurora_lib=$(dirname -- "$(realpath -- "$0")")/../lib/omarchy-mac/boot/aurora-stage2.sh
+aurora_lib=$(dirname -- "$(realpath -- "$0")")/../lib/sigmaos-mac/boot/aurora-stage2.sh
 [[ -r $aurora_lib ]] || aurora_lib=$(dirname -- "$(realpath -- "$0")")/../lib/aurora-stage2.sh
 # shellcheck source=../lib/aurora-stage2.sh
 source "$aurora_lib"
@@ -691,7 +691,7 @@ done
 SOURCE="" M1N1="" U_BOOT="" CONFIG="" DTBS="" disabled=""
 config_file=$(path /etc/default/update-m1n1)
 if [[ -e $config_file ]]; then
-  env -i PATH=/usr/bin:/bin OMARCHY_DTB_OVERLAYS=0 bash --noprofile --norc -c '
+  env -i PATH=/usr/bin:/bin SIGMAOS_DTB_OVERLAYS=0 bash --noprofile --norc -c '
     unset DTBS SOURCE M1N1 U_BOOT CONFIG M1N1_UPDATE_DISABLED
     . "$1" >/dev/null 2>&1 || exit 1
     for name in DTBS SOURCE M1N1 U_BOOT CONFIG M1N1_UPDATE_DISABLED; do
@@ -719,7 +719,7 @@ if [[ -e $config_file ]] && grep -Eq '^[[:space:]]*dtb_overlays_update_m1n1([[:s
   overlays_called=1
 fi
 [[ -z $disabled ]] || (( boot_chain )) ||
-  fail "M1N1_UPDATE_DISABLED is set in /etc/default/update-m1n1, so m1n1 does not follow the kernel and its device trees cannot be vouched for; remove it, run sudo update-m1n1, then omarchy update"
+  fail "M1N1_UPDATE_DISABLED is set in /etc/default/update-m1n1, so m1n1 does not follow the kernel and its device trees cannot be vouched for; remove it, run sudo update-m1n1, then sigmaos update"
 
 # ls -d prints what matches, and nothing at all when nothing does.
 newest_match() {
@@ -805,7 +805,7 @@ paths=()
 for dtb in "${dtbs[@]}"; do
   paths+=("$root$dtb")
 done
-export OMARCHY_DTB_OVERLAYS_ROOT=$root
+export SIGMAOS_DTB_OVERLAYS_ROOT=$root
 mapfile -t overlays < <(dtb_overlays_list)
 if (( ${#overlays[@]} )); then
   for overlay in "${overlays[@]}"; do
@@ -897,7 +897,7 @@ if [[ -n $disabled ]]; then
   report_running_release
   exit 0
 fi
-if [[ ${OMARCHY_BOOT_CHECK_ROLLBACK_ESP:-0} == 1 ]]; then
+if [[ ${SIGMAOS_BOOT_CHECK_ROLLBACK_ESP:-0} == 1 ]]; then
   echo "Apple Silicon boot check: m1n1/boot.bin and Limine on the system ESP are the ones that booted this snapshot"
   report_running_release
   exit 0
@@ -919,4 +919,4 @@ if esp_order=$(dtb_order "$workdir/esp-boot.bin" "$(stat -L -c %s "$root$M1N1")"
     exit 0
   fi
 fi
-fail "m1n1/boot.bin on the system ESP ($esp) is not m1n1, $kernel $kver's device trees, U-Boot and $CONFIG as installed; run sudo update-m1n1, then omarchy update"
+fail "m1n1/boot.bin on the system ESP ($esp) is not m1n1, $kernel $kver's device trees, U-Boot and $CONFIG as installed; run sudo update-m1n1, then sigmaos update"

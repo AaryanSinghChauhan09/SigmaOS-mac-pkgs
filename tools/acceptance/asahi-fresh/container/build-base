@@ -175,12 +175,12 @@ EOF
 
 install -d -m 0700 "$mount_dir/root/.ssh"
 install -m 0600 /work/ssh/id_ed25519.pub "$mount_dir/root/.ssh/authorized_keys"
-cat >"$mount_dir/etc/ssh/sshd_config.d/10-omarchy-vm.conf" <<'EOF'
+cat >"$mount_dir/etc/ssh/sshd_config.d/10-sigmaos-vm.conf" <<'EOF'
 PermitRootLogin prohibit-password
 PasswordAuthentication no
 EOF
 ln -sfn /usr/lib/systemd/system/sshd.service "$mount_dir/etc/systemd/system/multi-user.target.wants/sshd.service"
-printf '%s\n' omarchy-asahi-vm >"$mount_dir/etc/hostname"
+printf '%s\n' sigmaos-asahi-vm >"$mount_dir/etc/hostname"
 : >"$mount_dir/etc/machine-id"
 
 sync

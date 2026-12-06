@@ -1,4 +1,4 @@
-# The Omarchy runtime CI tests the packages against: a repository and a full commit.
-# Move it deliberately, like a recipe pin. At 2fca7fe0, upstream quattro's
-# "Update translations (#16604)"; fixtures follow its repositories and reset.
-omacom/omarchy 2fca7fe073e5ef71cd066ddb0d2294ad067deaf5
+# The SigmaOS runtime CI tests the packages against: a repository and a full commit.
+# Move it deliberately, like a recipe pin. At 6eec8217, the SigmaOS userland
+# rename; fixtures follow its repositories and reset.
+AaryanSinghChauhan09/SigmaOS-userland 6eec8217e70bfb5a4962c6e8fc4b6364bb498e0e

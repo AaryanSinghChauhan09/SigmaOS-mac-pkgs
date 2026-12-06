@@ -55,7 +55,7 @@ printf '#!/bin/bash\nexit 0\n' >"$work/bin/systemctl"
 chmod +x "$work/bin/"*
 export PATH="$work/bin:$PATH"
 cat >"$work/released.conf" <<'CONF'
-# SigmaOS on Apple Silicon: mpv decodes H.264, HEVC and VP9 on the Apple Video
+# Omarchy on Apple Silicon: mpv decodes H.264, HEVC and VP9 on the Apple Video
 # Decoder and draws with the OpenGL renderer.
 #
 # vaapi-copy returns each decoded frame to memory, bit for bit what software
@@ -64,7 +64,7 @@ cat >"$work/released.conf" <<'CONF'
 # keeps frames the VA driver invalidates when its decoder closes. OpenGL draws
 # the copied frames for about a third of the CPU gpu-next needs here.
 #
-# systemd-tmpfiles copies this file from /usr/share/sigmaos-mac/mpv/mpv.conf when
+# systemd-tmpfiles copies this file from /usr/share/omarchy-mac/mpv/mpv.conf when
 # /etc/mpv/mpv.conf is missing, and never overwrites it. Your own
 # ~/.config/mpv/mpv.conf is read after it and wins: hwdec=no decodes in software,
 # vo=gpu-next with gpu-api=auto restores mpv's default renderer.

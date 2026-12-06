@@ -1,6 +1,6 @@
 ---
 title: Upstream and contributing
-description: How the Mac work relates to Omarchy, Asahi, Aurora and Hyprland, and where a change belongs.
+description: How the Mac work relates to SigmaOS, Asahi, Aurora and Hyprland, and where a change belongs.
 section: Reference
 ---
 
@@ -18,18 +18,18 @@ A change lives as close to upstream as it can. Every layer the Mac work touches 
 
 ## Naming
 
-Identifiers owned here are named `mac`: `omarchy-mac`, `omarchy-mac-boot`. Names that belong to the Asahi project keep them: `linux-asahi`, `asahi-scripts`, `[asahi-alarm]`, `uboot-asahi`.
+Identifiers owned here are named `mac`: `sigmaos-mac`, `sigmaos-mac-boot`. Names that belong to the Asahi project keep them: `linux-asahi`, `asahi-scripts`, `[asahi-alarm]`, `uboot-asahi`.
 
 ## Contributing
 
 - **Bugs**: open an issue on [omacom/omarchy-mac-pkgs](https://github.com/omacom/omarchy-mac-pkgs/issues) with the details listed under [Hardware support]({{page:hardware}}#reporting-a-problem). Installer bugs go to [omacom/omarchy-mac-installer](https://github.com/omacom/omarchy-mac-installer/issues).
 - **Changes**: package changes are pull requests against `main` on omacom/omarchy-mac-pkgs. Desktop changes go to omacom/omarchy, through [#14431](https://github.com/omacom/omarchy/pull/14431) while it is open. Anything Apple-specific runs behind the platform detector.
 - **Packages**: pull requests against `master` on omacom/omarchy-pkgs. A new Mac recipe is aarch64-only and edge-only in its first merge.
-- **This manual**: the pages live in `mac-manual/content/` on omarchy-mac-pkgs. Change a page in the same pull request as the behaviour it describes.
+- **This manual**: the pages live in `mac-manual/content/` on sigmaos-mac-pkgs. Change a page in the same pull request as the behaviour it describes.
 - **Reviews**: designs and code are reviewed before merge, and boot-critical changes need cold-boot evidence from a test Mac.
 
 The plan behind all of this is [the Apple Silicon convergence spec](https://github.com/omacom/omarchy-mac/blob/quattro-upstream/docs/apple-silicon-convergence.md).
 
 ## Licence
 
-The Mac packages and this manual are released under the same MIT licence as Omarchy. The Asahi installer engine, m1n1 and U-Boot keep their own licences.
+The Mac packages and this manual are released under the same MIT licence as SigmaOS. The Asahi installer engine, m1n1 and U-Boot keep their own licences.

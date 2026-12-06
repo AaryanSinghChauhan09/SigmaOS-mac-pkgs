@@ -1,6 +1,6 @@
-# The Omarchy Mac manual
+# The SigmaOS Mac manual
 
-End-user documentation for Omarchy on Apple Silicon Macs. It is a static site with no JavaScript framework and no Node toolchain: fourteen Markdown pages, four generated SVG diagrams and one stylesheet.
+End-user documentation for SigmaOS on Apple Silicon Macs. It is a static site with no JavaScript framework and no Node toolchain: fourteen Markdown pages, four generated SVG diagrams and one stylesheet.
 
 It covers only what differs on a Mac and links to [Omarchy's manual](https://omarchy.org/manual/) for everything else. Omarchy's own manual lives in [omacom/omarchy](https://github.com/omacom/omarchy/tree/quattro/manual).
 
@@ -41,7 +41,7 @@ Front matter sets the title, the description search engines show, and the sectio
 ```markdown
 ---
 title: Updates and channels
-description: Which channel a Mac follows and what omarchy update does on a Mac.
+description: Which channel a Mac follows and what sigmaos update does on a Mac.
 section: Using it
 ---
 ```
@@ -50,7 +50,7 @@ A page with no `section` continues under the heading above it, so only the first
 
 Place a diagram with `{{diagram:name}}` on its own line, where `name` matches a file in `diagrams/`. Link to another page with `[text]({{page:slug}})`, never a hand-written relative path: the index sits one directory above the rest, so a path that works on one page is wrong on the other. The builder fails on an unknown diagram or slug, and it checks every link in the finished site, so a rename cannot leave a dead link behind.
 
-Describe what an installed Mac does, and link to Omarchy's manual for anything that is the same on every machine. Change a page in the same pull request as the behaviour it describes. Until the first release, the front page and the Status page say that the pages describe the target; remove those notes when it ships.
+Describe what an installed Mac does, and link to SigmaOS's manual for anything that is the same on every machine. Change a page in the same pull request as the behaviour it describes. Until the first release, the front page and the Status page say that the pages describe the target; remove those notes when it ships.
 
 ## Design
 
@@ -60,8 +60,8 @@ Diagrams carry no colours of their own. They use the `.diagram` classes in the s
 
 ## Provenance
 
-Moved from maralcbr/omarchy-mx-mac `docs/site/` at `b8ab4b7f0827f3ed840594ec6994e4295bf6f88b` (2026-09-25). The first commit touching this directory copies `build.py`, `diagrams/gen.py`, `templates/page.html` and `assets/` unchanged (they are identical at `8e70a5cd`, the revision that commit names); their earlier history is `git log b8ab4b7f -- docs/site` in omarchy-mx-mac (#215, #252).
+Moved from maralcbr/sigmaos-mx-mac `docs/site/` at `b8ab4b7f0827f3ed840594ec6994e4295bf6f88b` (2026-09-25). The first commit touching this directory copies `build.py`, `diagrams/gen.py`, `templates/page.html` and `assets/` unchanged (they are identical at `8e70a5cd`, the revision that commit names); their earlier history is `git log b8ab4b7f -- docs/site` in sigmaos-mx-mac (#215, #252).
 
 The pages were rewritten for the converged stack: the omacom installer, official Omarchy with `omarchy-mac` and `omarchy-mac-boot` from omacom/omarchy-pkgs, the Aurora kernel only, Limine, the encryption lifecycle and the move of existing Macs. Left behind as fork-only: the fork's repositories, release lanes and download links, the per-channel Aurora kernel lanes and their repository pins, the runtime bundle and legacy repository updaters, the release pipeline, the testing and evidence page (the validation runbook and evidence move with the hardware tooling), and the generated package map. The build no longer hard-codes a domain or a download link.
 
-The mx-mac `manual/` differs from Omarchy's only by upstream drift, a pointer to the fork's site and a Voxtype note that belongs in Omarchy's own manual, so none of it moved.
+The mx-mac `manual/` differs from SigmaOS's only by upstream drift, a pointer to the fork's site and a Voxtype note that belongs in SigmaOS's own manual, so none of it moved.

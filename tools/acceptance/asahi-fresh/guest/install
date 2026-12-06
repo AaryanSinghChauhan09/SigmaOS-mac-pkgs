@@ -3,7 +3,7 @@
 set -euo pipefail
 
 fingerprint=5983B1CA32CB778F4D74D24ECFF35022CA5B5959
-work=/root/omarchy-fresh-vm
+work=/root/sigmaos-fresh-vm
 
 # The VM is destroyed when the run ends, taking every scenario log with it, so
 # a failure here otherwise shows up on the host as a closed connection and
@@ -22,8 +22,8 @@ report_failure() {
 }
 trap 'report_failure $LINENO' ERR
 
-[[ ${OMARCHY_VM_STABLE_VERSION:-} =~ ^[0-9]+\.[0-9]+\.[0-9]+-mac\.[0-9]+$ ]]
-[[ -n ${OMARCHY_VM_ALARM_MIRROR:-} ]]
+[[ ${SIGMAOS_VM_STABLE_VERSION:-} =~ ^[0-9]+\.[0-9]+\.[0-9]+-mac\.[0-9]+$ ]]
+[[ -n ${SIGMAOS_VM_ALARM_MIRROR:-} ]]
 [[ ${OMARCHY_VM_ASAHI_PACKAGES_CHANNEL_URL:-} =~ ^https://github\.com/maralcbr/omarchy-pkgs/releases/download/asahi-packages-channel-[1-9][0-9]*/asahi-packages-channel$ ]]
 
 # Compare raw bytes with the canonical body so newline stripping cannot hide trailing junk, CRs or NULs.
@@ -44,21 +44,21 @@ rm -rf "$work"
 mkdir -p "$work"
 cd "$work"
 
-sed -i 's/^omarchy-hw-apple-silicon || exit 1$/true # VM-only hardware boundary/' \
-  /root/omarchy-update-asahi-bundle.candidate
+sed -i 's/^sigmaos-hw-apple-silicon || exit 1$/true # VM-only hardware boundary/' \
+  /root/sigmaos-update-asahi-bundle.candidate
 mkdir -p "$work/apple-root/proc/device-tree"
 printf 'apple,j314s\0apple,arm-platform\0' >"$work/apple-root/proc/device-tree/compatible"
 # This guest is a legacy Asahi-kernel image (linux-asahi installed, kept as the
 # VM's kernel). The image's kernel marker names it, as the old payloads'
 # finalizer wrote it; the installer reads the marker before the installed kernel.
-install -Dm644 /dev/stdin /usr/share/omarchy/apple-silicon-kernel <<<linux-asahi
+install -Dm644 /dev/stdin /usr/share/sigmaos/apple-silicon-kernel <<<linux-asahi
 # The fresh installer runs the runtime's own repository updater before its
 # first transaction, whose Apple Silicon check reads this fixture. It resolves
 # the package channel the host resolved and guest/verify expects.
-bootstrap_env="OMARCHY_PROC_ROOT=$work/apple-root/proc OMARCHY_ASAHI_PACKAGES_CHANNEL_URL=$OMARCHY_VM_ASAHI_PACKAGES_CHANNEL_URL"
+bootstrap_env="SIGMAOS_PROC_ROOT=$work/apple-root/proc SIGMAOS_ASAHI_PACKAGES_CHANNEL_URL=$SIGMAOS_VM_ASAHI_PACKAGES_CHANNEL_URL"
 
-if [[ -n ${OMARCHY_VM_RUNTIME_MANIFEST_SHA256:-} ]]; then
-  source /root/omarchy-vm-candidate-runtime
+if [[ -n ${SIGMAOS_VM_RUNTIME_MANIFEST_SHA256:-} ]]; then
+  source /root/sigmaos-vm-candidate-runtime
 else
   stable=https://github.com/maralcbr/omarchy-mx-mac/releases/latest/download
   # The published bootstrap reads the R2 pointer first and only falls back to
@@ -80,19 +80,19 @@ else
   fi
   [[ $channel_tag =~ ^asahi-quattro-channel-[1-9][0-9]*$ ]]
   channel=https://github.com/maralcbr/omarchy-pkgs/releases/download/$channel_tag
-  curl --fail --location --connect-timeout 15 --max-time 300 --retry 3 --retry-all-errors -O "$stable/install-omarchy-mx-mac"
-  curl --fail --location --connect-timeout 15 --max-time 300 --retry 3 --retry-all-errors -O "$stable/install-omarchy-mx-mac.sig"
-  curl --fail --location --connect-timeout 15 --max-time 300 --retry 3 --retry-all-errors -O "$stable/omarchy-release.gpg"
-  curl --fail --location --connect-timeout 15 --max-time 300 --retry 3 --retry-all-errors -O "$stable/omarchy-mx-mac-release"
-  curl --fail --location --connect-timeout 15 --max-time 300 --retry 3 --retry-all-errors -O "$stable/omarchy-mx-mac-release.sig"
-  [[ $(gpg --show-keys --with-colons omarchy-release.gpg | awk -F: '$1 == "fpr" { print $10; exit }') == "$fingerprint" ]]
-  gpgv --keyring ./omarchy-release.gpg install-omarchy-mx-mac.sig install-omarchy-mx-mac
-  gpgv --keyring ./omarchy-release.gpg omarchy-mx-mac-release.sig omarchy-mx-mac-release
-  grep -Fxq "version=$OMARCHY_VM_STABLE_VERSION" omarchy-mx-mac-release
+  curl --fail --location --connect-timeout 15 --max-time 300 --retry 3 --retry-all-errors -O "$stable/install-sigmaos-mx-mac"
+  curl --fail --location --connect-timeout 15 --max-time 300 --retry 3 --retry-all-errors -O "$stable/install-sigmaos-mx-mac.sig"
+  curl --fail --location --connect-timeout 15 --max-time 300 --retry 3 --retry-all-errors -O "$stable/sigmaos-release.gpg"
+  curl --fail --location --connect-timeout 15 --max-time 300 --retry 3 --retry-all-errors -O "$stable/sigmaos-mx-mac-release"
+  curl --fail --location --connect-timeout 15 --max-time 300 --retry 3 --retry-all-errors -O "$stable/sigmaos-mx-mac-release.sig"
+  [[ $(gpg --show-keys --with-colons sigmaos-release.gpg | awk -F: '$1 == "fpr" { print $10; exit }') == "$fingerprint" ]]
+  gpgv --keyring ./sigmaos-release.gpg install-sigmaos-mx-mac.sig install-sigmaos-mx-mac
+  gpgv --keyring ./sigmaos-release.gpg sigmaos-mx-mac-release.sig sigmaos-mx-mac-release
+  grep -Fxq "version=$SIGMAOS_VM_STABLE_VERSION" sigmaos-mx-mac-release
 
   curl --fail --location --connect-timeout 15 --max-time 300 --retry 3 --retry-all-errors -o install-asahi-quattro "$channel/install-asahi-quattro"
   curl --fail --location --connect-timeout 15 --max-time 300 --retry 3 --retry-all-errors -o install-asahi-quattro.sig "$channel/install-asahi-quattro.sig"
-  gpgv --keyring ./omarchy-release.gpg install-asahi-quattro.sig install-asahi-quattro
+  gpgv --keyring ./sigmaos-release.gpg install-asahi-quattro.sig install-asahi-quattro
 
   cp install-asahi-quattro install-asahi-quattro.vm
   sed -i \
@@ -110,14 +110,14 @@ else
   # The installer is given the channel the pointer named rather than letting it
   # rediscover one; an asset that predates the variable ignores it.
   TMPDIR="$work/verified" ASAHI_QUATTRO_CHANNEL_TAG="$channel_tag" \
-    bash install-asahi-quattro.vm --fresh --user omarchy --verify-only
+    bash install-asahi-quattro.vm --fresh --user sigmaos --verify-only
   verified_dir=$(find "$work/verified" -mindepth 1 -maxdepth 1 -type d -name 'asahi-quattro.*' -print -quit)
   [[ -n $verified_dir ]]
 fi
 
-signed_fresh_installer="$verified_dir/omarchy-install-asahi-fresh"
-fresh_installer="$verified_dir/omarchy-install-asahi-fresh.vm"
-cp /root/omarchy-install-asahi-fresh.candidate "$fresh_installer"
+signed_fresh_installer="$verified_dir/sigmaos-install-asahi-fresh"
+fresh_installer="$verified_dir/sigmaos-install-asahi-fresh.vm"
+cp /root/sigmaos-install-asahi-fresh.candidate "$fresh_installer"
 sed -i \
   -e '/^[[:space:]]*\[\[ -r \/proc\/device-tree\/compatible \]\] || fail /c\true # VM-only hardware boundary' \
   -e "/^[[:space:]]*grep -aq 'apple,' \/proc\/device-tree\/compatible || fail /c\\true # VM-only hardware boundary" \
@@ -132,13 +132,13 @@ release_sequence=$(sed -n 's/^sequence=//p' "$verified_dir/asahi-quattro-release
 release_tag=$(sed -n 's/^release_tag=//p' "$verified_dir/asahi-quattro-release")
 source_commit=$(sed -n 's/^source_commit=//p' "$verified_dir/asahi-quattro-release")
 package_source_commit=$(sed -n 's/^package_source_commit=//p' "$verified_dir/asahi-quattro-release")
-install -Dm644 "$verified_dir/asahi-quattro-release" /var/lib/omarchy/vm-expected-release
-install -Dm644 omarchy-mx-mac-release /var/lib/omarchy/vm-expected-stable-release
+install -Dm644 "$verified_dir/asahi-quattro-release" /var/lib/sigmaos/vm-expected-release
+install -Dm644 sigmaos-mx-mac-release /var/lib/sigmaos/vm-expected-stable-release
 {
   if [[ -f install-asahi-quattro ]]; then
     sha256sum install-asahi-quattro install-asahi-quattro.vm
   fi
-  sha256sum "$signed_fresh_installer" /root/omarchy-install-asahi-fresh.candidate "$fresh_installer"
+  sha256sum "$signed_fresh_installer" /root/sigmaos-install-asahi-fresh.candidate "$fresh_installer"
 } >>vm-adapter.log
 
 cp /boot/Image vm-kernel.before
@@ -147,22 +147,22 @@ cp /boot/grub/grub.cfg vm-grub.before
 pacman -Q linux-asahi linux-asahi-headers m1n1 >protected-packages.before
 (
   flock 9
-  touch /var/tmp/omarchy-vm-install-lock-held
+  touch /var/tmp/sigmaos-vm-install-lock-held
   sleep 60
-) 9>/run/lock/omarchy-asahi-fresh.lock &
+) 9>/run/lock/sigmaos-asahi-fresh.lock &
 lock_pid=$!
-while [[ ! -f /var/tmp/omarchy-vm-install-lock-held ]]; do
+while [[ ! -f /var/tmp/sigmaos-vm-install-lock-held ]]; do
   sleep 0.1
 done
 expect <<EOF
 set timeout -1
 log_file $work/lock-collision.log
-spawn env OMARCHY_ASAHI_RELEASE_SEQUENCE=$release_sequence OMARCHY_ASAHI_RELEASE_TAG=$release_tag OMARCHY_ASAHI_RELEASE_SOURCE=$source_commit OMARCHY_ASAHI_PACKAGE_SOURCE=$package_source_commit $bootstrap_env bash $fresh_installer --asahi-packages $verified_dir/bundle --user omarchy
+spawn env SIGMAOS_ASAHI_RELEASE_SEQUENCE=$release_sequence SIGMAOS_ASAHI_RELEASE_TAG=$release_tag SIGMAOS_ASAHI_RELEASE_SOURCE=$source_commit SIGMAOS_ASAHI_PACKAGE_SOURCE=$package_source_commit $bootstrap_env bash $fresh_installer --asahi-packages $verified_dir/bundle --user sigmaos
 expect {
   "New password:" {
-    send "omarchy\r"
+    send "sigmaos\r"
     expect "Retype new password:"
-    send "omarchy\r"
+    send "sigmaos\r"
     exp_continue
   }
   -re {\[Y/n\]:? ?$} {
@@ -177,7 +177,7 @@ if {\$status == 0} { exit 1 }
 exit 0
 EOF
 grep -Fq 'Another fresh installation is already running' "$work/lock-collision.log"
-[[ ! -e /var/lib/omarchy/fresh-install ]]
+[[ ! -e /var/lib/sigmaos/fresh-install ]]
 kill "$lock_pid"
 wait "$lock_pid" 2>/dev/null || true
 
@@ -187,27 +187,27 @@ pacman -S --needed --noconfirm ufw
 ufw allow 22/tcp
 
 # Interrupt at the password prompt: the packages are installed and the target
-# user and its checkpoint exist by then, while omarchy-apply-system has not run
+# user and its checkpoint exist by then, while sigmaos-apply-system has not run
 # yet. That last part matters, because apply-system only succeeds once the
 # Apple Silicon helper below is stubbed, which happens after this scenario.
 cat >/usr/local/bin/passwd <<'EOF'
 #!/bin/bash
-touch /var/tmp/omarchy-vm-transaction-active
+touch /var/tmp/sigmaos-vm-transaction-active
 exec /usr/bin/passwd "$@"
 EOF
 chmod +x /usr/local/bin/passwd
 interrupted=0
 for attempt in {1..3}; do
-  rm -f /var/tmp/omarchy-vm-installer.pid /var/tmp/omarchy-vm-transaction-active
+  rm -f /var/tmp/sigmaos-vm-installer.pid /var/tmp/sigmaos-vm-transaction-active
   (
-    while [[ ! -f /var/tmp/omarchy-vm-transaction-active ]]; do
-      if [[ -f /var/tmp/omarchy-vm-installer.pid ]]; then
-        installer_pid=$(</var/tmp/omarchy-vm-installer.pid)
+    while [[ ! -f /var/tmp/sigmaos-vm-transaction-active ]]; do
+      if [[ -f /var/tmp/sigmaos-vm-installer.pid ]]; then
+        installer_pid=$(</var/tmp/sigmaos-vm-installer.pid)
         kill -0 "$installer_pid" 2>/dev/null || exit 0
       fi
       sleep 0.1
     done
-    installer_pid=$(</var/tmp/omarchy-vm-installer.pid)
+    installer_pid=$(</var/tmp/sigmaos-vm-installer.pid)
     kill_tree() {
       local child
       while read -r child; do
@@ -221,14 +221,14 @@ for attempt in {1..3}; do
   expect <<EOF
 set timeout -1
 log_file $work/failed-install.log
-spawn env OMARCHY_ASAHI_RELEASE_SEQUENCE=$release_sequence OMARCHY_ASAHI_RELEASE_TAG=$release_tag OMARCHY_ASAHI_RELEASE_SOURCE=$source_commit OMARCHY_ASAHI_PACKAGE_SOURCE=$package_source_commit $bootstrap_env bash $fresh_installer --asahi-packages $verified_dir/bundle --user omarchy
+spawn env SIGMAOS_ASAHI_RELEASE_SEQUENCE=$release_sequence SIGMAOS_ASAHI_RELEASE_TAG=$release_tag SIGMAOS_ASAHI_RELEASE_SOURCE=$source_commit SIGMAOS_ASAHI_PACKAGE_SOURCE=$package_source_commit $bootstrap_env bash $fresh_installer --asahi-packages $verified_dir/bundle --user sigmaos
 set installer_pid [exp_pid]
-exec sh -c "printf '%s\\n' \$installer_pid > /var/tmp/omarchy-vm-installer.pid"
+exec sh -c "printf '%s\\n' \$installer_pid > /var/tmp/sigmaos-vm-installer.pid"
 expect {
   "New password:" {
-    send "omarchy\r"
+    send "sigmaos\r"
     expect "Retype new password:"
-    send "omarchy\r"
+    send "sigmaos\r"
     exp_continue
   }
   -re {\[Y/n\]:? ?$} {
@@ -241,20 +241,20 @@ catch wait result
 exit 0
 EOF
   wait "$killer_pid"
-  if [[ -f /var/tmp/omarchy-vm-transaction-active ]]; then
+  if [[ -f /var/tmp/sigmaos-vm-transaction-active ]]; then
     interrupted=1
     break
   fi
   sleep 5
 done
 (( interrupted == 1 ))
-[[ -f /var/lib/omarchy/fresh-install/release ]]
-[[ -f /var/lib/omarchy/fresh-install/asahi-kernel.sha256 ]]
-[[ -f /var/lib/omarchy/fresh-install/grub.sha256 ]]
-[[ -f /var/lib/omarchy/fresh-install/owner-token ]]
-[[ -f /var/lib/omarchy/fresh-install/target-user ]]
-[[ -f /home/omarchy/.omarchy-fresh-install-owner ]]
-[[ ! -e /var/lib/omarchy/fresh-install/completing ]]
+[[ -f /var/lib/sigmaos/fresh-install/release ]]
+[[ -f /var/lib/sigmaos/fresh-install/asahi-kernel.sha256 ]]
+[[ -f /var/lib/sigmaos/fresh-install/grub.sha256 ]]
+[[ -f /var/lib/sigmaos/fresh-install/owner-token ]]
+[[ -f /var/lib/sigmaos/fresh-install/target-user ]]
+[[ -f /home/sigmaos/.sigmaos-fresh-install-owner ]]
+[[ ! -e /var/lib/sigmaos/fresh-install/completing ]]
 [[ " $(id -nG alarm) " == *" wheel "* ]]
 rm -f /usr/local/bin/passwd
 
@@ -265,48 +265,48 @@ rm -f /usr/local/bin/passwd
 use_candidate_repository() {
   # Whatever wrote pacman.conf since the last run may have written the live
   # Arch Linux ARM mirrors.
-  bash /root/omarchy-vm-alarm-snapshot
-  # A GitHub release serves every tag's database under one name (omarchy.db) and
+  bash /root/sigmaos-vm-alarm-snapshot
+  # A GitHub release serves every tag's database under one name (sigmaos.db) and
   # their upload times are not ordered by tag, so pacman's If-Modified-Since
   # cache keeps whichever database it fetched last whenever the newly pinned
   # tag's asset is older. Drop the cached database before syncing the candidate.
   local sync_dir=/var/lib/pacman/sync
-  rm -f "$sync_dir/omarchy.db" "$sync_dir/omarchy.db.sig"
-  [[ -r /root/omarchy-arm-repository.asc && -f /var/lib/omarchy/vm-package-candidate ]] || return 0
+  rm -f "$sync_dir/sigmaos.db" "$sync_dir/sigmaos.db.sig"
+  [[ -r /root/sigmaos-arm-repository.asc && -f /var/lib/sigmaos/vm-package-candidate ]] || return 0
   local candidate_tag candidate_primary
-  candidate_tag=$(sed -n 's/^release_tag=//p' /var/lib/omarchy/vm-package-candidate)
+  candidate_tag=$(sed -n 's/^release_tag=//p' /var/lib/sigmaos/vm-package-candidate)
   [[ $candidate_tag =~ ^asahi-packages-candidate-[0-9a-f]{40}$ ]]
-  candidate_primary=$(gpg --batch --show-keys --with-colons /root/omarchy-arm-repository.asc |
+  candidate_primary=$(gpg --batch --show-keys --with-colons /root/sigmaos-arm-repository.asc |
     awk -F: '$1 == "pub" { primary = 1; next } primary && $1 == "fpr" { print $10; exit }')
   [[ $candidate_primary =~ ^[A-F0-9]{40}$ ]]
-  pacman-key --add /root/omarchy-arm-repository.asc
+  pacman-key --add /root/sigmaos-arm-repository.asc
   pacman-key --lsign-key "$candidate_primary"
   awk '
-    /^\[omarchy\]$/ { skip = 1; next }
+    /^\[sigmaos\]$/ { skip = 1; next }
     skip && /^\[[^]]+\]$/ { skip = 0 }
     !skip { print }
-  ' /etc/pacman.conf >/tmp/pacman.conf.without-omarchy
+  ' /etc/pacman.conf >/tmp/pacman.conf.without-sigmaos
   {
-    printf '%s\n' '[omarchy]'
+    printf '%s\n' '[sigmaos]'
     printf '%s\n' 'SigLevel = Required DatabaseOptional'
     printf 'Server = https://github.com/maralcbr/omarchy-pkgs/releases/download/%s\n\n' "$candidate_tag"
-    cat /tmp/pacman.conf.without-omarchy
+    cat /tmp/pacman.conf.without-sigmaos
   } >/tmp/pacman.conf.candidate
   install -m 0644 /tmp/pacman.conf.candidate /etc/pacman.conf
   pacman -Sy
 }
 
 use_candidate_repository
-usermod --home /home/omarchy-replaced omarchy
+usermod --home /home/sigmaos-replaced sigmaos
 expect <<EOF
 set timeout -1
 log_file $work/target-replacement.log
-spawn env OMARCHY_ASAHI_RELEASE_SEQUENCE=$release_sequence OMARCHY_ASAHI_RELEASE_TAG=$release_tag OMARCHY_ASAHI_RELEASE_SOURCE=$source_commit OMARCHY_ASAHI_PACKAGE_SOURCE=$package_source_commit $bootstrap_env bash $fresh_installer --asahi-packages $verified_dir/bundle --user omarchy
+spawn env SIGMAOS_ASAHI_RELEASE_SEQUENCE=$release_sequence SIGMAOS_ASAHI_RELEASE_TAG=$release_tag SIGMAOS_ASAHI_RELEASE_SOURCE=$source_commit SIGMAOS_ASAHI_PACKAGE_SOURCE=$package_source_commit $bootstrap_env bash $fresh_installer --asahi-packages $verified_dir/bundle --user sigmaos
 expect {
   "New password:" {
-    send "omarchy\r"
+    send "sigmaos\r"
     expect "Retype new password:"
-    send "omarchy\r"
+    send "sigmaos\r"
     exp_continue
   }
   -re {\[Y/n\]:? ?$} {
@@ -321,10 +321,10 @@ if {\$status == 0} { exit 1 }
 exit 0
 EOF
 grep -Fq 'The target user is not owned by this installation' "$work/target-replacement.log"
-usermod --home /home/omarchy omarchy
+usermod --home /home/sigmaos sigmaos
 
-helper=/usr/share/omarchy/bin/omarchy-hw-apple-silicon
-cp --preserve=all --dereference "$helper" omarchy-hw-apple-silicon.original
+helper=/usr/share/sigmaos/bin/sigmaos-hw-apple-silicon
+cp --preserve=all --dereference "$helper" sigmaos-hw-apple-silicon.original
 cat >"$helper" <<'EOF'
 #!/bin/bash
 exit 0
@@ -332,9 +332,9 @@ EOF
 chmod +x "$helper"
 cat >/usr/local/bin/usermod <<'EOF'
 #!/bin/bash
-if [[ $1 == "--comment" && $2 == "" && $3 == "omarchy" && -f /var/lib/omarchy/fresh-install/completing &&
-  ! -e /var/tmp/omarchy-vm-completion-killed ]]; then
-  touch /var/tmp/omarchy-vm-completion-killed
+if [[ $1 == "--comment" && $2 == "" && $3 == "sigmaos" && -f /var/lib/sigmaos/fresh-install/completing &&
+  ! -e /var/tmp/sigmaos-vm-completion-killed ]]; then
+  touch /var/tmp/sigmaos-vm-completion-killed
   kill -KILL "$PPID"
   exit 0
 fi
@@ -348,12 +348,12 @@ for attempt in {1..3}; do
   if expect <<EOF
 set timeout -1
 log_file $work/resumed-install.log
-spawn env OMARCHY_ASAHI_RELEASE_SEQUENCE=$release_sequence OMARCHY_ASAHI_RELEASE_TAG=$release_tag OMARCHY_ASAHI_RELEASE_SOURCE=$source_commit OMARCHY_ASAHI_PACKAGE_SOURCE=$package_source_commit $bootstrap_env bash $fresh_installer --asahi-packages $verified_dir/bundle --user omarchy
+spawn env SIGMAOS_ASAHI_RELEASE_SEQUENCE=$release_sequence SIGMAOS_ASAHI_RELEASE_TAG=$release_tag SIGMAOS_ASAHI_RELEASE_SOURCE=$source_commit SIGMAOS_ASAHI_PACKAGE_SOURCE=$package_source_commit $bootstrap_env bash $fresh_installer --asahi-packages $verified_dir/bundle --user sigmaos
 expect {
   "New password:" {
-    send "omarchy\r"
+    send "sigmaos\r"
     expect "Retype new password:"
-    send "omarchy\r"
+    send "sigmaos\r"
     exp_continue
   }
   -re {\[Y/n\]:? ?$} {
@@ -366,7 +366,7 @@ catch wait result
 exit [lindex \$result 3]
 EOF
   then
-    if [[ -e /var/lib/omarchy/fresh-install ]]; then
+    if [[ -e /var/lib/sigmaos/fresh-install ]]; then
       sleep 1
       continue
     fi
@@ -376,11 +376,11 @@ EOF
   sleep 5
 done
 (( installed == 1 ))
-[[ -f /var/tmp/omarchy-vm-completion-killed ]]
+[[ -f /var/tmp/sigmaos-vm-completion-killed ]]
 rm -f /usr/local/bin/usermod
-[[ ! -e /var/lib/omarchy/fresh-install ]]
-[[ ! -e /home/omarchy/.omarchy-fresh-install-owner ]]
-[[ -z $(getent passwd omarchy | cut -d: -f5) ]]
+[[ ! -e /var/lib/sigmaos/fresh-install ]]
+[[ ! -e /home/sigmaos/.sigmaos-fresh-install-owner ]]
+[[ -z $(getent passwd sigmaos | cut -d: -f5) ]]
 [[ " $(id -nG alarm) " != *" wheel "* ]]
 [[ $(passwd -S alarm | awk '{ print $2 }') == "L" ]]
 
@@ -391,16 +391,16 @@ if grep -Fq 'Install anyway?' "$work/resumed-install.log"; then
 fi
 pacman -Q linux-asahi linux-asahi-headers m1n1 >protected-packages.after
 cmp protected-packages.before protected-packages.after
-cp --preserve=all omarchy-hw-apple-silicon.original /usr/share/omarchy/bin/omarchy-hw-apple-silicon
+cp --preserve=all sigmaos-hw-apple-silicon.original /usr/share/sigmaos/bin/sigmaos-hw-apple-silicon
 cmp vm-kernel.before /boot/Image
 cmp asahi-kernel.before /boot/vmlinuz-linux-asahi
-# Omarchy's GRUB console leaf regenerates grub.cfg during the install: it must
+# SigmaOS's GRUB console leaf regenerates grub.cfg during the install: it must
 # boot the Asahi kernel the VM keeps. The VM itself boots its own kernel
 # (/Image) through the configuration this harness wrote, so that one goes back
 # before the reboot, the way the Asahi kernel image is kept untouched above.
 grep -Eq '^[[:space:]]*linux(16|efi)?[[:space:]]+[^[:space:]]*vmlinuz-linux-asahi([[:space:]]|$)' /boot/grub/grub.cfg
 grep -Eq '^[[:space:]]*initrd(16|efi)?[[:space:]]+[^[:space:]]*initramfs-linux-asahi\.img([[:space:]]|$)' /boot/grub/grub.cfg
-install -Dm644 /boot/grub/grub.cfg /var/lib/omarchy/vm-omarchy-grub.cfg
+install -Dm644 /boot/grub/grub.cfg /var/lib/sigmaos/vm-sigmaos-grub.cfg
 cp --preserve=all vm-grub.before /boot/grub/grub.cfg
-install -Dm644 vm-adapter.log /var/lib/omarchy/vm-adapter.log
+install -Dm644 vm-adapter.log /var/lib/sigmaos/vm-adapter.log
 ufw allow 22/tcp || ufw show added | grep -Fxq 'ufw allow 22/tcp'

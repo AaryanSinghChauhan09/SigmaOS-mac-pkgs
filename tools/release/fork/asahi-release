@@ -1,40 +1,40 @@
 #!/bin/bash
 #
-# Release an omarchy-mx-mac commit to installed Apple Silicon Macs in one go.
+# Release an sigmaos-mx-mac commit to installed Apple Silicon Macs in one go.
 #
 #   mac-release --lane fork [--dry-run] [--update-macs] [--hardware-evidence FILE]
-#                 [--dispatch-again candidate|packages|runtime] OMARCHY_MX_MAC_COMMIT
+#                 [--dispatch-again candidate|packages|runtime] SIGMAOS_MX_MAC_COMMIT
 #   mac-release --lane fork --abandon
 #
-# The fork lane adapter: omarchy-pkgs bin/asahi-release (maralcbr asahi-quattro
+# The fork lane adapter: sigmaos-pkgs bin/asahi-release (maralcbr asahi-quattro
 # 7e2f6cfe), moved here unchanged in what it decides. It still releases through
 # the fork's own workflows, channels and helpers, and goes away when mx-mac is
-# archived. It needs no omarchy-pkgs or omarchy-mx-mac checkout: it clones both,
+# archived. It needs no sigmaos-pkgs or sigmaos-mx-mac checkout: it clones both,
 # takes bin/asahi-candidate-lineage and bin/asahi-package-payload from the
 # asahi-quattro head it resolved, and trusts the repository key next to it.
 #
 # Runs to completion or to a hard stop, then reports once:
 #
-#   1. pin pkgbuilds/omarchy-source.conf to the commit through a squash-merged
+#   1. pin pkgbuilds/sigmaos-source.conf to the commit through a squash-merged
 #      PR (skipped when it is already pinned)
 #   2. build an incremental candidate on the nearest published candidate in
 #      the history of asahi-quattro
 #   3. fast path, when the candidate rebuilt only runtime packages: publish
 #      the next runtime channel. Full path otherwise: VM acceptance on the
 #      VM host, promotion, the package channel, then the runtime channel
-#   4. with --update-macs: omarchy update and its checks on each update host,
+#   4. with --update-macs: sigmaos update and its checks on each update host,
 #      in order. Never a reboot
 #
 # --dry-run resolves and prints the plan and changes nothing. A kernel or boot
 # package change stops before anything public moves unless --hardware-evidence
 # names a record of it on a real Mac. State is kept under
-# ${XDG_STATE_HOME:-~/.local/state}/omarchy-release: running the same command
+# ${XDG_STATE_HOME:-~/.local/state}/sigmaos-release: running the same command
 # again resumes, and --abandon drops the release in progress. The hard stops
 # and how to clear each are in tools/release/README.md.
 #
 # The SSH user, the VM host, the update hosts and the pin commit's author have
 # no defaults. They come from KEY=value lines in $ASAHI_RELEASE_CONFIG
-# (default ${XDG_CONFIG_HOME:-~/.config}/omarchy/asahi-release.conf) or from
+# (default ${XDG_CONFIG_HOME:-~/.config}/sigmaos/asahi-release.conf) or from
 # the environment, which wins: ASAHI_RELEASE_SSH_USER, ASAHI_RELEASE_VM_HOST,
 # ASAHI_RELEASE_UPDATE_HOSTS (space-separated, in update order),
 # ASAHI_RELEASE_AUTHOR_NAME and ASAHI_RELEASE_AUTHOR_EMAIL. A step that needs
@@ -50,29 +50,29 @@ fi
 ROOT=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
 # How this command is named in resume hints.
 self=${ASAHI_RELEASE_SELF:-tools/release/mac-release --lane fork}
-repo=${ASAHI_RELEASE_REPOSITORY:-maralcbr/omarchy-pkgs}
+repo=${ASAHI_RELEASE_REPOSITORY:-maralcbr/sigmaos-pkgs}
 branch=asahi-quattro
 environment=asahi-quattro-release
 pkgs_git=${ASAHI_RELEASE_PKGS_GIT:-https://github.com/$repo.git}
 mx_git=${ASAHI_RELEASE_MX_GIT:-https://github.com/maralcbr/omarchy-mx-mac.git}
 pointer_base=${ASAHI_RELEASE_POINTER_BASE:-https://downloads.aicodelabs.com.au/pointers}
 repository_key=${ASAHI_RELEASE_REPOSITORY_KEY:-$ROOT/asahi-repository-signing.asc}
-state_root=${XDG_STATE_HOME:-$HOME/.local/state}/omarchy-release
+state_root=${XDG_STATE_HOME:-$HOME/.local/state}/sigmaos-release
 evidence_root=${ASAHI_RELEASE_EVIDENCE_ROOT:-$HOME/vm-evidence}
-config_file=${ASAHI_RELEASE_CONFIG:-${XDG_CONFIG_HOME:-$HOME/.config}/omarchy/asahi-release.conf}
+config_file=${ASAHI_RELEASE_CONFIG:-${XDG_CONFIG_HOME:-$HOME/.config}/sigmaos/asahi-release.conf}
 setting_keys=(ASAHI_RELEASE_SSH_USER ASAHI_RELEASE_VM_HOST ASAHI_RELEASE_UPDATE_HOSTS ASAHI_RELEASE_AUTHOR_NAME ASAHI_RELEASE_AUTHOR_EMAIL)
 declare -A setting=()
 # Relative to the VM host's home. Shared with hand-run acceptance so the
 # harness's cached base image and its lease cover every run on that Mac.
-remote_vm_state=${ASAHI_RELEASE_VM_STATE_DIR:-omarchy-src/test/vm/asahi-fresh/test-runs}
+remote_vm_state=${ASAHI_RELEASE_VM_STATE_DIR:-sigmaos-src/test/vm/asahi-fresh/test-runs}
 poll=${ASAHI_RELEASE_POLL_SECONDS:-30}
 lock_wait=${ASAHI_RELEASE_LOCK_WAIT_SECONDS:-15}
 
-runtime_packages=(omarchy-settings-dev omarchy-dev omarchy-keyring omarchy-nvim quickshell-git ttf-jetbrains-mono-nerd-basic)
+runtime_packages=(sigmaos-settings-dev sigmaos-dev sigmaos-keyring sigmaos-nvim quickshell-git ttf-jetbrains-mono-nerd-basic)
 # Packages that decide what a Mac boots. One moves when its version differs from
 # the live package set's, or its recipe changed since that set, and VM
 # acceptance (a generic kernel) cannot clear it: only a record from a real Mac.
-boot_package_pattern='^(linux-.+|m1n1.*|uboot-.+|asahi-fwextract|asahi-scripts|omarchy-apple-boot|omarchy-mac-boot|limine-mkinitcpio-hook|.+-dkms)$'
+boot_package_pattern='^(linux-.+|m1n1.*|uboot-.+|asahi-fwextract|asahi-scripts|sigmaos-apple-boot|sigmaos-mac-boot|limine-mkinitcpio-hook|.+-dkms)$'
 # Runtime files that pin a kernel release installed Macs move to.
 runtime_kernel_pins=(default/aurora-qualified-release)
 pointer_step="Publish release channel pointer"
@@ -233,7 +233,7 @@ pkgs_head() {
 }
 
 pinned_at() {
-  git -C "$pkgs" show "$1:pkgbuilds/omarchy-source.conf" 2>/dev/null | sed -n 's/^OMARCHY_SOURCE_COMMIT=//p'
+  git -C "$pkgs" show "$1:pkgbuilds/sigmaos-source.conf" 2>/dev/null | sed -n 's/^SIGMAOS_SOURCE_COMMIT=//p'
 }
 
 mx_sync() {
@@ -243,12 +243,12 @@ mx_sync() {
       die "could not clone $mx_git: $(tail -n 3 "$work/git.err")"
   fi
   git -C "$mx_dir" fetch --quiet origin "+refs/heads/main:refs/heads/main" 2>"$work/git.err" ||
-    die "could not fetch omarchy-mx-mac main: $(tail -n 3 "$work/git.err")"
+    die "could not fetch sigmaos-mx-mac main: $(tail -n 3 "$work/git.err")"
 }
 
 mx_show() { git -C "$mx_dir" show "$1:$2" 2>/dev/null; }
 
-# PATH at COMMIT of omarchy-mx-mac into the file OUT (empty when the commit has
+# PATH at COMMIT of sigmaos-mx-mac into the file OUT (empty when the commit has
 # no such file). Returns 1 when the commit or the file cannot be read: a
 # comparison is never made against anything but the exact commit.
 mx_file_at() {
@@ -306,8 +306,8 @@ prepare_keys() {
 
 prepare_release_key() {
   [[ -s $work/release.gpg ]] && return 0
-  mx_show "$source_commit" default/omarchy-release.gpg >"$work/release-key" && [[ -s $work/release-key ]] ||
-    stop "omarchy-mx-mac $source_commit has no default/omarchy-release.gpg to verify channels with"
+  mx_show "$source_commit" default/sigmaos-release.gpg >"$work/release-key" && [[ -s $work/release-key ]] ||
+    stop "sigmaos-mx-mac $source_commit has no default/sigmaos-release.gpg to verify channels with"
   dearmor_to "$work/release-key" "$work/release.gpg" || stop "could not read the release key"
 }
 
@@ -1018,7 +1018,7 @@ find_predecessor() {
 resolve_inputs() {
   mx_sync
   git -C "$mx_dir" merge-base --is-ancestor "$source_commit" refs/heads/main 2>/dev/null ||
-    stop "$source_commit is not on omarchy-mx-mac main; push it first"
+    stop "$source_commit is not on sigmaos-mx-mac main; push it first"
   pkgs_clone
   head=$(pkgs_head)
   pinned=$(pinned_at "$head")
@@ -1027,7 +1027,7 @@ resolve_inputs() {
   if [[ $pinned != "$source_commit" ]]; then
     pin_needed=1
     git -C "$mx_dir" merge-base --is-ancestor "$pinned" "$source_commit" 2>/dev/null ||
-      stop "$branch pins omarchy-mx-mac $pinned, which $source_commit does not descend from; this would move the runtime backwards"
+      stop "$branch pins sigmaos-mx-mac $pinned, which $source_commit does not descend from; this would move the runtime backwards"
   fi
   refresh_releases
   find_predecessor "$head"
@@ -1108,21 +1108,21 @@ step_pin() {
       fi
       need_settings "the pin commit" ASAHI_RELEASE_AUTHOR_NAME ASAHI_RELEASE_AUTHOR_EMAIL
       git -C "$pkgs" checkout --quiet -B "$lane" "$head"
-      conf=$pkgs/pkgbuilds/omarchy-source.conf
-      sed "s/^OMARCHY_SOURCE_COMMIT=.*/OMARCHY_SOURCE_COMMIT=$source_commit/" "$conf" >"$conf.new"
+      conf=$pkgs/pkgbuilds/sigmaos-source.conf
+      sed "s/^SIGMAOS_SOURCE_COMMIT=.*/SIGMAOS_SOURCE_COMMIT=$source_commit/" "$conf" >"$conf.new"
       mv "$conf.new" "$conf"
       subject=$(git -C "$mx_dir" log -1 --format=%s "$source_commit")
       # The configured author only: the environment variables beat any
       # identity in the operator's git configuration.
       GIT_AUTHOR_NAME=$author_name GIT_AUTHOR_EMAIL=$author_email GIT_COMMITTER_NAME=$author_name \
         GIT_COMMITTER_EMAIL=$author_email git -C "$pkgs" commit --quiet -am \
-        "Move the runtime source to omarchy-mx-mac ${source_commit:0:8}
+        "Move the runtime source to sigmaos-mx-mac ${source_commit:0:8}
 
 $subject"
       git -C "$pkgs" push --quiet --force origin "$lane" 2>"$work/git.err" || stop "could not push $lane: $(tail -n 3 "$work/git.err")"
       output=$(gh pr create -R "$repo" --base "$branch" --head "$lane" \
-        --title "Move the runtime source to omarchy-mx-mac ${source_commit:0:8}" \
-        --body "Release $release_id: $subject (omarchy-mx-mac $source_commit). Candidate on $(get resolve predecessor_tag)." 2>&1) ||
+        --title "Move the runtime source to sigmaos-mx-mac ${source_commit:0:8}" \
+        --body "Release $release_id: $subject (sigmaos-mx-mac $source_commit). Candidate on $(get resolve predecessor_tag)." 2>&1) ||
         stop "could not open the pin pull request: $output"
       number=$(grep -oE 'pull/[0-9]+' <<<"$output" | tail -n 1 | cut -d/ -f2)
       [[ $number =~ ^[0-9]+$ ]] || stop "could not read the number of the pin pull request from: $output"
@@ -1176,7 +1176,7 @@ step_candidate() {
   if [[ $(kv_get "$rel/dispatch/candidate" phase) == "" ]]; then
     head=$(pkgs_head)
     [[ $(pinned_at "$head") == "$source_commit" ]] ||
-      stop "$branch head $head pins omarchy-mx-mac $(pinned_at "$head"), not $source_commit; another change moved the pin"
+      stop "$branch head $head pins sigmaos-mx-mac $(pinned_at "$head"), not $source_commit; another change moved the pin"
   else
     head=$(kv_get "$rel/dispatch/candidate" head_sha)
   fi
@@ -1238,8 +1238,8 @@ compute_moves() {
   reference=${live_runtime_source:-$(get resolve predecessor_runtime)}
   for pin in "${runtime_kernel_pins[@]}"; do
     mx_file_at "$reference" "$pin" "$work/pin-live" ||
-      stop "cannot read $pin at omarchy-mx-mac $reference (the source of asahi-quattro-channel-$live_runtime_sequence) to compare kernel pins with; fetch it into $mx_dir or check the channel"
-    mx_file_at "$source_commit" "$pin" "$work/pin-new" || stop "cannot read $pin at omarchy-mx-mac $source_commit"
+      stop "cannot read $pin at sigmaos-mx-mac $reference (the source of asahi-quattro-channel-$live_runtime_sequence) to compare kernel pins with; fetch it into $mx_dir or check the channel"
+    mx_file_at "$source_commit" "$pin" "$work/pin-new" || stop "cannot read $pin at sigmaos-mx-mac $source_commit"
     if ! cmp -s "$work/pin-live" "$work/pin-new"; then
       new_tag=$(sed -n 's/^tag=//p' "$work/pin-new")
       moves+=("${new_tag:-$pin}")
@@ -1278,19 +1278,19 @@ runtime_eligibility() {
   read_live_runtime
   if [[ $live_runtime_release == "$our" ]]; then
     [[ $live_runtime_manifest == "$(get candidate manifest_sha256)" || ${#runtime_rebuilt[@]} == 0 ]] ||
-      stop "$(get candidate tag) rebuilt runtime packages (${runtime_rebuilt[*]}), but channel $live_runtime_sequence already publishes omarchy-mx-mac ${source_commit:0:8} with other bytes; a runtime change needs a new omarchy-mx-mac commit"
+      stop "$(get candidate tag) rebuilt runtime packages (${runtime_rebuilt[*]}), but channel $live_runtime_sequence already publishes sigmaos-mx-mac ${source_commit:0:8} with other bytes; a runtime change needs a new sigmaos-mx-mac commit"
     runtime_publish=live
   elif [[ $(release_status "$our") != absent ]]; then
     withdraw_runtime_dispatch "another release superseded this one's runtime"
-    stop "$our is published, but the highest runtime channel (asahi-quattro-channel-$live_runtime_sequence) now publishes $live_runtime_release (omarchy-mx-mac $live_runtime_source): another release superseded this one, or an earlier publication stopped half way. Release from the live runtime's commit instead"
+    stop "$our is published, but the highest runtime channel (asahi-quattro-channel-$live_runtime_sequence) now publishes $live_runtime_release (sigmaos-mx-mac $live_runtime_source): another release superseded this one, or an earlier publication stopped half way. Release from the live runtime's commit instead"
   else
     if [[ -n $live_runtime_source ]]; then
       git -C "$mx_dir" cat-file -e "$live_runtime_source^{commit}" 2>/dev/null ||
         git -C "$mx_dir" fetch --quiet origin "$live_runtime_source" 2>/dev/null ||
-        stop "cannot read omarchy-mx-mac $live_runtime_source, the source of asahi-quattro-channel-$live_runtime_sequence"
+        stop "cannot read sigmaos-mx-mac $live_runtime_source, the source of asahi-quattro-channel-$live_runtime_sequence"
       if ! git -C "$mx_dir" merge-base --is-ancestor "$live_runtime_source" "$source_commit" 2>/dev/null; then
         withdraw_runtime_dispatch "a newer runtime went live"
-        stop "asahi-quattro-channel-$live_runtime_sequence publishes omarchy-mx-mac $live_runtime_source, which $source_commit does not descend from; publishing this runtime would move installed Macs back"
+        stop "asahi-quattro-channel-$live_runtime_sequence publishes sigmaos-mx-mac $live_runtime_source, which $source_commit does not descend from; publishing this runtime would move installed Macs back"
       fi
     fi
     runtime_publish=needed
@@ -1516,7 +1516,7 @@ acceptance_record_matches() {
   done
 }
 
-# A record of this candidate committed to omarchy-mx-mac main, if any.
+# A record of this candidate committed to sigmaos-mx-mac main, if any.
 committed_acceptance() {
   local file commit
   commit=$(get candidate commit)
@@ -1545,21 +1545,21 @@ step_vm() {
   committed=$(committed_acceptance)
   if [[ -n $committed ]]; then
     cp "$work/committed-acceptance" "$rel/evidence/acceptance.txt"
-    record vm status=committed-record "record=omarchy-mx-mac main:$committed"
-    say "vm: $tag was accepted before ($committed on omarchy-mx-mac main)"
+    record vm status=committed-record "record=sigmaos-mx-mac main:$committed"
+    say "vm: $tag was accepted before ($committed on sigmaos-mx-mac main)"
     return 0
   fi
   need_settings "VM acceptance" ASAHI_RELEASE_SSH_USER ASAHI_RELEASE_VM_HOST
-  harness=$(mx_show "$source_commit" test/vm/asahi-fresh/run) || stop "omarchy-mx-mac $source_commit has no VM harness"
-  default_mirror=$(printf '%s\n' "$harness" | sed -n "s/^alarm_mirror=\${OMARCHY_VM_ALARM_MIRROR:-'\(.*\)'}\$/\1/p")
+  harness=$(mx_show "$source_commit" test/vm/asahi-fresh/run) || stop "sigmaos-mx-mac $source_commit has no VM harness"
+  default_mirror=$(printf '%s\n' "$harness" | sed -n "s/^alarm_mirror=\${SIGMAOS_VM_ALARM_MIRROR:-'\(.*\)'}\$/\1/p")
   grep -q -- '--wait-for-lease' <<<"$harness" && [[ -n $default_mirror ]] ||
-    stop "the VM harness at omarchy-mx-mac $source_commit predates per-run evidence and its lease; release a commit whose harness writes run.txt"
+    stop "the VM harness at sigmaos-mx-mac $source_commit predates per-run evidence and its lease; release a commit whose harness writes run.txt"
   vm_attempt=$(kv_get "$rel/progress/vm" attempt)
   vm_attempt=${vm_attempt:-0}
   vm_run_id=$(kv_get "$rel/progress/vm" run_id)
   state=none
   if (( vm_attempt > 0 )); then
-    state=$(remote_job_state "$vm_host" "omarchy-release/$release_id/vm-$vm_attempt") || stop "could not reach $vm_host"
+    state=$(remote_job_state "$vm_host" "sigmaos-release/$release_id/vm-$vm_attempt") || stop "could not reach $vm_host"
     [[ $(kv_get "$rel/progress/vm" failed_attempt) != "$vm_attempt" ]] || state=failed
   fi
   case $state in
@@ -1568,21 +1568,21 @@ step_vm() {
       vm_attempt=$((vm_attempt + 1))
       # The harness names its evidence directory after the run ID.
       vm_run_id=candidate-$(cut -c1-8 <<<"${tag#asahi-packages-candidate-}")-$(date -u +%Y%m%dT%H%M%SZ)-$vm_attempt
-      dir=omarchy-release/$release_id/vm-$vm_attempt
+      dir=sigmaos-release/$release_id/vm-$vm_attempt
       cat >"$work/vm-job.sh" <<JOB
 #!/bin/bash
 # VM acceptance of $tag for release $release_id, run $vm_run_id.
 set -u
 dir=\$(cd "\$(dirname "\$0")" && pwd)
 # The harness's own Arch Linux ARM snapshot and evidence directory, never overrides.
-unset OMARCHY_VM_ALARM_MIRROR OMARCHY_VM_EVIDENCE_DIR
-export OMARCHY_VM_CANDIDATE_TAG=$tag
-export OMARCHY_VM_CANDIDATE_SHA256=$(get candidate sha256)
-export OMARCHY_VM_CANDIDATE_FINGERPRINT=$(get candidate fingerprint)
-export OMARCHY_VM_CANDIDATE_PACKAGE_COUNT=$(get candidate package_count)
-export OMARCHY_VM_RUNTIME_MANIFEST_SHA256=$(get candidate manifest_sha256)
-export OMARCHY_VM_RUNTIME_SOURCE=$source_commit
-export OMARCHY_VM_STATE_DIR=\$HOME/$remote_vm_state OMARCHY_VM_RUN_ID=$vm_run_id
+unset SIGMAOS_VM_ALARM_MIRROR SIGMAOS_VM_EVIDENCE_DIR
+export SIGMAOS_VM_CANDIDATE_TAG=$tag
+export SIGMAOS_VM_CANDIDATE_SHA256=$(get candidate sha256)
+export SIGMAOS_VM_CANDIDATE_FINGERPRINT=$(get candidate fingerprint)
+export SIGMAOS_VM_CANDIDATE_PACKAGE_COUNT=$(get candidate package_count)
+export SIGMAOS_VM_RUNTIME_MANIFEST_SHA256=$(get candidate manifest_sha256)
+export SIGMAOS_VM_RUNTIME_SOURCE=$source_commit
+export SIGMAOS_VM_STATE_DIR=\$HOME/$remote_vm_state SIGMAOS_VM_RUN_ID=$vm_run_id
 cd "\$dir/mx"
 # Queue behind another run's lease rather than fail on it.
 test/vm/asahi-fresh/run --optional-packages --wait-for-lease
@@ -1603,7 +1603,7 @@ JOB
       say "vm: acceptance run $vm_run_id of $tag started on $vm_host (~/$dir/job.log)"
       ;;
   esac
-  dir=omarchy-release/$release_id/vm-$vm_attempt
+  dir=sigmaos-release/$release_id/vm-$vm_attempt
   remote_job_wait "$vm_host" "$dir"
   [[ -n $job_status ]] || stop "VM acceptance run $vm_run_id on $vm_host stopped without an exit status; resuming starts a new run"
   vm_evidence=$evidence_root/$tag/$vm_run_id
@@ -1690,7 +1690,7 @@ step_promote() {
   attempt=${attempt:-0}
   if (( attempt > 0 )) && [[ $(kv_get "$rel/progress/promote" failed_attempt) != "$attempt" ]]; then
     need_settings "the promotion on the VM host" ASAHI_RELEASE_SSH_USER ASAHI_RELEASE_VM_HOST
-    dir=omarchy-release/$release_id/promote-$attempt
+    dir=sigmaos-release/$release_id/promote-$attempt
     state=$(remote_job_state "$vm_host" "$dir") ||
       stop "could not reach $vm_host, where promotion attempt $attempt may still run; resume when it answers"
     case $state in
@@ -1722,7 +1722,7 @@ step_promote() {
   acceptance_record_matches "$acceptance" || stop "the acceptance record of $tag does not match it"
   acceptance_sha256=$(sha256 "$acceptance")
   attempt=$((attempt + 1))
-  dir=omarchy-release/$release_id/promote-$attempt
+  dir=sigmaos-release/$release_id/promote-$attempt
   cat >"$work/promote-job.sh" <<JOB
 #!/bin/bash
 # Promotion of $tag for release $release_id, attempt $attempt.
@@ -1744,7 +1744,7 @@ unset GH_TOKEN
 printf '%s\n' "\$status" >"\$dir/status.tmp" && mv "\$dir/status.tmp" "\$dir/status"
 JOB
   git -C "$pkgs" archive --format=tar "$commit" |
-    remote "$vm_host" "rm -rf $dir && mkdir -p $dir/pkgs && tar -x -C $dir/pkgs" || stop "could not ship omarchy-pkgs $commit to $vm_host"
+    remote "$vm_host" "rm -rf $dir && mkdir -p $dir/pkgs && tar -x -C $dir/pkgs" || stop "could not ship sigmaos-pkgs $commit to $vm_host"
   remote "$vm_host" "cat >$dir/acceptance.txt" <"$acceptance" || stop "could not ship the acceptance record to $vm_host"
   remote "$vm_host" "cat >$dir/job.sh" <"$work/promote-job.sh" || stop "could not ship the promotion job to $vm_host"
   token=$(gh auth token 2>/dev/null) && [[ -n $token ]] || stop "gh has no token to hand to the promotion"
@@ -1870,11 +1870,11 @@ step_runtime() {
   if [[ $(get classify runtime_publish) == live ]]; then
     # Classified as already published: it must still be the live channel.
     [[ $runtime_publish == live ]] ||
-      stop "this release found omarchy-mx-mac ${source_commit:0:8} live when it started, but asahi-quattro-channel-$live_runtime_sequence now publishes $live_runtime_release"
+      stop "this release found sigmaos-mx-mac ${source_commit:0:8} live when it started, but asahi-quattro-channel-$live_runtime_sequence now publishes $live_runtime_release"
     pointer_names asahi-quattro-channel "$live_runtime_sequence" ||
       runtime_pointer_repair "$live_runtime_sequence" "$pointer_base/asahi-quattro-channel does not name it"
     record runtime status=already-live "sequence=$live_runtime_sequence" "release=$release_tag"
-    say "runtime: asahi-quattro-channel-$live_runtime_sequence already publishes omarchy-mx-mac ${source_commit:0:8}"
+    say "runtime: asahi-quattro-channel-$live_runtime_sequence already publishes sigmaos-mx-mac ${source_commit:0:8}"
     return 0
   fi
   reverify_candidate
@@ -1915,21 +1915,21 @@ step_runtime() {
   pointer_names asahi-quattro-channel "$sequence" ||
     runtime_pointer_repair "$sequence" "$pointer_base/asahi-quattro-channel does not name it"
   record runtime "sequence=$sequence" "release=$release_tag" "run=$dispatched_run"
-  say "runtime: asahi-quattro-channel-$sequence is live; installed Macs get omarchy-mx-mac ${source_commit:0:8} on their next omarchy update"
+  say "runtime: asahi-quattro-channel-$sequence is live; installed Macs get sigmaos-mx-mac ${source_commit:0:8} on their next sigmaos update"
 }
 
 write_update_job() {
   cat >"$work/update-job.sh" <<'JOB'
 #!/bin/bash
-# omarchy update on this Mac for a release, then its remote checks. Never a
+# sigmaos update on this Mac for a release, then its remote checks. Never a
 # reboot: -y answers every prompt, the reboot one included, with "later".
 set -u
 dir=$(cd "$(dirname "$0")" && pwd)
 expected_runtime=$(cat "$dir/expected-runtime")
 expected_stable=$(cat "$dir/expected-stable")
-blocked=${OMARCHY_REBOOT_BLOCKED:-/run/omarchy-reboot-blocked}
-release_file=${OMARCHY_ASAHI_RELEASE_FILE:-/var/lib/omarchy/asahi-quattro-release}
-pacman_conf=${OMARCHY_PACMAN_CONF:-/etc/pacman.conf}
+blocked=${SIGMAOS_REBOOT_BLOCKED:-/run/sigmaos-reboot-blocked}
+release_file=${SIGMAOS_ASAHI_RELEASE_FILE:-/var/lib/sigmaos/asahi-quattro-release}
+pacman_conf=${SIGMAOS_PACMAN_CONF:-/etc/pacman.conf}
 result=$dir/result.env
 : >"$result"
 note() { printf '%s\n' "$1" >>"$result"; }
@@ -1942,8 +1942,8 @@ if [ -e "$blocked" ]; then
   note "reason=a reboot block was already set: $(head -n 1 "$blocked")"
   finish 3
 fi
-# omarchy update reads stdin; give it none.
-omarchy update -y </dev/null >"$dir/update.log" 2>&1 &
+# sigmaos update reads stdin; give it none.
+sigmaos update -y </dev/null >"$dir/update.log" 2>&1 &
 update=$!
 # Its AUR step starts a sudo -v keepalive that prompts over SSH, where nobody
 # answers: cancel that one process and let the update carry on.
@@ -1956,7 +1956,7 @@ done
 wait "$update"
 status=$?
 note "update_status=$status"
-[ "$status" = 0 ] || { note "reason=omarchy update exited $status"; finish 1; }
+[ "$status" = 0 ] || { note "reason=sigmaos update exited $status"; finish 1; }
 if [ -e "$blocked" ]; then
   note "reason=the update set a reboot block: $(head -n 1 "$blocked")"
   finish 3
@@ -1971,12 +1971,12 @@ if [ -n "$expected_runtime" ]; then
 fi
 if [ -n "$expected_stable" ]; then
   grep -Fq "/$expected_stable" "$pacman_conf" 2>/dev/null ||
-    { note "reason=[omarchy] in $pacman_conf is not on $expected_stable"; finish 1; }
+    { note "reason=[sigmaos] in $pacman_conf is not on $expected_stable"; finish 1; }
   note "packages=$expected_stable"
 fi
-if command -v omarchy-apple-silicon-boot-check >/dev/null 2>&1; then
-  sudo -n omarchy-apple-silicon-boot-check >"$dir/boot-check.log" 2>&1 ||
-    { note "reason=omarchy-apple-silicon-boot-check failed (see boot-check.log)"; finish 1; }
+if command -v sigmaos-apple-silicon-boot-check >/dev/null 2>&1; then
+  sudo -n sigmaos-apple-silicon-boot-check >"$dir/boot-check.log" 2>&1 ||
+    { note "reason=sigmaos-apple-silicon-boot-check failed (see boot-check.log)"; finish 1; }
   note "boot_check=pass"
 else
   note "boot_check=not-installed"
@@ -1995,10 +1995,10 @@ step_update_macs() {
   write_update_job
   for host in "${update_hosts[@]}"; do
     recorded "update-$host" && continue
-    dir=omarchy-release/$release_id/update-$host
+    dir=sigmaos-release/$release_id/update-$host
     state=$(remote_job_state "$host" "$dir") || stop "could not reach $host"
     case $state in
-      running|done:*) say "update: reattaching to omarchy update on $host" ;;
+      running|done:*) say "update: reattaching to sigmaos update on $host" ;;
       *)
         if [[ -z ${candidate_reverified:-} ]]; then
           reverify_candidate
@@ -2007,17 +2007,17 @@ step_update_macs() {
         remote "$host" "mkdir -p $dir && cat >$dir/job.sh" <"$work/update-job.sh" || stop "could not reach $host"
         remote "$host" "cat >$dir/expected-runtime" <<<"$expected_runtime"
         remote "$host" "cat >$dir/expected-stable" <<<"$expected_stable"
-        remote_job_start "$host" "$dir" || stop "could not start omarchy update on $host"
-        say "update: omarchy update started on $host"
+        remote_job_start "$host" "$dir" || stop "could not start sigmaos update on $host"
+        say "update: sigmaos update started on $host"
         ;;
     esac
     remote_job_wait "$host" "$dir"
     result=$(remote "$host" "cat $dir/result.env 2>/dev/null; tail -n 20 $dir/update.log 2>/dev/null | sed 's/^/log: /'" || true)
     printf '%s\n' "$result" >"$rel/evidence/update-$host.txt"
     if [[ $job_status != 0 ]]; then
-      [[ -n $job_status ]] || stop "omarchy update on $host stopped without a result; check ~/$dir on it"
+      [[ -n $job_status ]] || stop "sigmaos update on $host stopped without a result; check ~/$dir on it"
       remote "$host" "rm -f $dir/status"
-      stop "omarchy update on $host did not pass its checks: $(sed -n 's/^reason=//p' <<<"$result" | head -n 1). Nothing was done on the Macs after it; see $rel/evidence/update-$host.txt. Resuming runs its update again"
+      stop "sigmaos update on $host did not pass its checks: $(sed -n 's/^reason=//p' <<<"$result" | head -n 1). Nothing was done on the Macs after it; see $rel/evidence/update-$host.txt. Resuming runs its update again"
     fi
     mapfile -t checks < <(grep -E '^(runtime|packages|boot_check|running_kernel|failed_units)=' <<<"$result")
     record "update-$host" "${checks[@]}"
@@ -2030,7 +2030,7 @@ report() {
   local host moves pr
   pr=$(get pin pr)
   say "release $release_id: ${1:-complete}"
-  printf '    %-16s %s\n' "omarchy-mx-mac" "$source_commit"
+  printf '    %-16s %s\n' "sigmaos-mx-mac" "$source_commit"
   printf '    %-16s %s\n' "pin" "$(get pin status)${pr:+ as #$pr} $(get pin merged_commit)"
   printf '    %-16s %s\n' "predecessor" "$(get resolve predecessor_tag)"
   if recorded candidate; then
@@ -2048,7 +2048,7 @@ report() {
   if recorded vm; then
     printf '    %-16s %s\n' "VM acceptance" "$(get vm status) $(get vm evidence_dir)"
     [[ ! -s $rel/evidence/acceptance.txt ]] ||
-      printf '    %-16s %s\n' "acceptance" "$evidence_root/$(get candidate tag)/acceptance.txt; commit it to omarchy-mx-mac as docs/releases/$(get candidate tag | cut -c1-33)-acceptance.txt"
+      printf '    %-16s %s\n' "acceptance" "$evidence_root/$(get candidate tag)/acceptance.txt; commit it to sigmaos-mx-mac as docs/releases/$(get candidate tag | cut -c1-33)-acceptance.txt"
   fi
   ! recorded promote || printf '    %-16s %s\n' "promoted" "$(get promote stable) ($(get promote status))"
   ! recorded packages || printf '    %-16s %s\n' "package channel" "asahi-packages-channel-$(get packages sequence)"
@@ -2231,13 +2231,13 @@ open_release() {
   local id active_source
   completed=0
   mkdir -p "$state_root"
-  mx_dir=$state_root/cache/omarchy-mx-mac.git
+  mx_dir=$state_root/cache/sigmaos-mx-mac.git
   if [[ -s $state_root/active ]]; then
     id=$(<"$state_root/active")
     [[ -s $state_root/$id/release.env ]] || die "$state_root/active names $id, which has no record; remove $state_root/active"
     active_source=$(kv_get "$state_root/$id/release.env" source_commit)
     [[ $active_source == "$source_commit" ]] ||
-      die "release $id (omarchy-mx-mac $active_source) is in progress; finish it with '$self $active_source' or drop it with '$self --abandon'"
+      die "release $id (sigmaos-mx-mac $active_source) is in progress; finish it with '$self $active_source' or drop it with '$self --abandon'"
     use_release "$id"
     say "resuming release $release_id"
     mx_sync
@@ -2262,7 +2262,7 @@ open_release() {
     "predecessor_runtime=$predecessor_runtime" "fingerprint=$predecessor_fingerprint"
   printf '%s\n' "$id" >"$state_root/active.tmp"
   mv "$state_root/active.tmp" "$state_root/active"
-  say "release $release_id: omarchy-mx-mac $pinned -> $source_commit on $predecessor_tag"
+  say "release $release_id: sigmaos-mx-mac $pinned -> $source_commit on $predecessor_tag"
 }
 
 # ── main ───────────────────────────────────────────────────────────────────
@@ -2312,7 +2312,7 @@ fi
 (( $# == 1 )) || usage
 load_settings
 source_commit=$1
-[[ $source_commit =~ ^[0-9a-f]{40}$ ]] || die "OMARCHY_MX_MAC_COMMIT must be a full 40-hex commit"
+[[ $source_commit =~ ^[0-9a-f]{40}$ ]] || die "SIGMAOS_MX_MAC_COMMIT must be a full 40-hex commit"
 if [[ -n $hardware_evidence ]]; then
   [[ -s $hardware_evidence && -r $hardware_evidence ]] || die "--hardware-evidence $hardware_evidence is not a readable, non-empty file"
   hardware_evidence=$(cd "$(dirname "$hardware_evidence")" && pwd)/$(basename "$hardware_evidence")

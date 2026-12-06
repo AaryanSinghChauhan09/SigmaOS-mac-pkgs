@@ -3,12 +3,12 @@
 # up here: "none" (no sensor), "available", or "unsupported:<reason>". With
 # "sensor" it prints the sensor's device-tree node instead.
 
-tree=${OMARCHY_MAC_TOUCHID_TREE:-/proc/device-tree}
-firmware=${OMARCHY_MAC_TOUCHID_FIRMWARE:-/usr/lib/firmware}
-extractors=${OMARCHY_MAC_TOUCHID_EXTRACTORS:-/usr/lib/linux-aurora}
-python=${OMARCHY_MAC_TOUCHID_PYTHON:-python3}
-esp=${OMARCHY_MAC_TOUCHID_ESP:-/boot/efi}
-omarchy-hw-apple-silicon || exit 0
+tree=${SIGMAOS_MAC_TOUCHID_TREE:-/proc/device-tree}
+firmware=${SIGMAOS_MAC_TOUCHID_FIRMWARE:-/usr/lib/firmware}
+extractors=${SIGMAOS_MAC_TOUCHID_EXTRACTORS:-/usr/lib/linux-aurora}
+python=${SIGMAOS_MAC_TOUCHID_PYTHON:-python3}
+esp=${SIGMAOS_MAC_TOUCHID_ESP:-/boot/efi}
+sigmaos-hw-apple-silicon || exit 0
 
 compatible() {
   [[ -r $tree/compatible ]] && tr '\0' '\n' <"$tree/compatible" | grep -Fxq "$1"

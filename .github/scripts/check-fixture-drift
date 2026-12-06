@@ -1,11 +1,11 @@
 #!/bin/bash
-# Warns when upstream Omarchy's test copies of omarchy-mac-boot's mkinitcpio drop-ins
+# Warns when upstream SigmaOS's test copies of sigmaos-mac-boot's mkinitcpio drop-ins
 # differ from the real ones. Never fails the build: upstream may simply lag.
 set -uo pipefail
 cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.."
 
-fixtures=test/shell.d/fixtures/omarchy-mac-boot-mkinitcpio
-drop_ins=omarchy-mac-boot/files/etc/mkinitcpio.conf.d
+fixtures=test/shell.d/fixtures/sigmaos-mac-boot-mkinitcpio
+drop_ins=sigmaos-mac-boot/files/etc/mkinitcpio.conf.d
 upstream=$(mktemp -d)
 trap 'rm -rf "$upstream"' EXIT
 git init -q --bare "$upstream"
@@ -21,7 +21,7 @@ for ref in quattro refs/pull/14431/head; do
 done
 
 if [[ -z $source_ref ]]; then
-  echo "::warning::Could not read upstream Omarchy's copies of the boot drop-ins; drift was not checked"
+  echo "::warning::Could not read upstream SigmaOS's copies of the boot drop-ins; drift was not checked"
   exit 0
 fi
 
@@ -39,5 +39,5 @@ done < <(git -C "$upstream" ls-tree --name-only "FETCH_HEAD:$fixtures")
 if (( ${#drifted[@]} > 0 )); then
   echo "::warning::Upstream Omarchy's fixture copies ($source_ref) differ from omarchy-mac-boot's drop-ins: ${drifted[*]}. Update $fixtures in omacom/omarchy."
 else
-  echo "Upstream Omarchy's fixture copies ($source_ref) match omarchy-mac-boot's drop-ins."
+  echo "Upstream SigmaOS's fixture copies ($source_ref) match sigmaos-mac-boot's drop-ins."
 fi

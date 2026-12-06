@@ -7,5 +7,5 @@ Target = usr/lib/modules/*/vmlinuz
 [Action]
 Description = Checking for a kernel downgrade's saved modules...
 When = PostTransaction
-Exec = /usr/share/libalpm/scripts/omarchy-mac-retire-saved-modules
+Exec = /usr/share/libalpm/scripts/sigmaos-mac-retire-saved-modules
 NeedsTargets

@@ -1,8 +1,8 @@
 #!/usr/bin/python3
-# omarchy:summary=Reconcile the Asahi microphone stereo mapping
-# omarchy:group=audio
-# omarchy:args=[--watch|--save-state]
-# omarchy:hidden=true
+# sigmaos:summary=Reconcile the Asahi microphone stereo mapping
+# sigmaos:group=audio
+# sigmaos:args=[--watch|--save-state]
+# sigmaos:hidden=true
 
 import argparse
 import array
@@ -31,12 +31,12 @@ import uuid
 # Earlier still the mapping was a null sink whose monitor was the default
 # input, but pipewire-pulse clients that name no device (most apps) were then
 # linked to the default sink's monitor instead: silence (#99).
-MAPPING = 'omarchy_asahi_mic'
+MAPPING = 'sigmaos_asahi_mic'
 CAPTURE = 'input.' + MAPPING
 LEGACY = MAPPING + '.monitor'
 VIRTUAL = 'media.class=Audio/Source/Virtual'
-OWNER = 'omarchy.asahi-mic.owner'
-ROUTE_CLIENT = 'omarchy-asahi-mic-route'
+OWNER = 'sigmaos.asahi-mic.owner'
+ROUTE_CLIENT = 'sigmaos-asahi-mic-route'
 DSP = re.compile(r'effect_output\.j[0-9]+-mic')
 # asahi-audio's mono DSP output: AUX0, or MONO since asahi-audio ab1b469.
 DSP_PORTS = ('capture_AUX0', 'capture_MONO')
@@ -59,7 +59,7 @@ DEFERRED = 75
 # Restarting audio stops and restarts the shell around it (a shell under a
 # vanishing PipeWire crashes): the watchdog does that, a plain restart not.
 # The click runs from the shell, so the repair runs as a unit of its own.
-RESTART_AUDIO = ('systemd-run', '--user', '--quiet', '--collect', 'omarchy-audio-watchdog', '--repair', 'stack', '--manual')
+RESTART_AUDIO = ('systemd-run', '--user', '--quiet', '--collect', 'sigmaos-audio-watchdog', '--repair', 'stack', '--manual')
 outage = dict(since=None, notified=False, repaired=False)
 # After WirePlumber is restarted the rebuilt graph may appear before the event
 # subscription is listening, so the watcher looks again shortly anyway.
@@ -88,9 +88,9 @@ class Audio:
         # during a logout, under the lock screen or while another repair runs.
         # It runs as its own unit, so a mapper that stops or gives up waiting
         # never leaves the shell stopped. Returns its exit code.
-        return subprocess.run(['systemd-run', '--user', '--wait', '--quiet', '--collect', '--unit=omarchy-audio-repair-%d' % os.getpid(),
+        return subprocess.run(['systemd-run', '--user', '--wait', '--quiet', '--collect', '--unit=sigmaos-audio-repair-%d' % os.getpid(),
                                '--description=Restart WirePlumber for the microphone mapping',
-                               'omarchy-audio-watchdog', '--repair', 'wireplumber', '--reason', reason],
+                               'sigmaos-audio-watchdog', '--repair', 'wireplumber', '--reason', reason],
                               stdin=subprocess.DEVNULL, capture_output=True, timeout=300).returncode
 
     def run(self, *args):
@@ -143,7 +143,7 @@ class Audio:
 
     def notify(self, headline, body, *command):
         try:
-            subprocess.Popen(['omarchy-notification-send', '-g', '\U000f036d', '-u', 'normal', headline, body, '--exec', *command],
+            subprocess.Popen(['sigmaos-notification-send', '-g', '\U000f036d', '-u', 'normal', headline, body, '--exec', *command],
                              stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
         except OSError:
             pass
@@ -154,7 +154,7 @@ class Audio:
         # Samples are inspected, never kept. None: nothing could be read.
         try:
             process = subprocess.Popen(['parec', '--device=' + source, '--raw', '--format=float32le', '--channels=2',
-                                        '--rate=48000', '--latency-msec=20', '--client-name=omarchy-asahi-mic-probe'],
+                                        '--rate=48000', '--latency-msec=20', '--client-name=sigmaos-asahi-mic-probe'],
                                        stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
         except OSError:
             return None
@@ -760,7 +760,7 @@ def reconcile(audio, state, save_only=False, checked=None):
 
 @contextlib.contextmanager
 def mapping_lock(runtime):
-    with (runtime / 'omarchy-asahi-mic.lock').open('a') as lock:
+    with (runtime / 'sigmaos-asahi-mic.lock').open('a') as lock:
         deadline = time.monotonic() + 15
         while True:
             try:
@@ -1057,18 +1057,18 @@ def main():
     mode.add_argument('--watch', action='store_true')
     mode.add_argument('--save-state', action='store_true')
     args = parser.parse_args()
-    if subprocess.run(['omarchy-hw-apple-silicon']).returncode:
+    if subprocess.run(['sigmaos-hw-apple-silicon']).returncode:
         return 0
     runtime = Path(os.environ.get('XDG_RUNTIME_DIR', '/run/user/' + str(os.getuid())))
-    state = Path(os.environ.get('XDG_STATE_HOME', str(Path.home() / '.local/state'))) / 'omarchy/asahi-mic-gain.json'
+    state = Path(os.environ.get('XDG_STATE_HOME', str(Path.home() / '.local/state'))) / 'sigmaos/asahi-mic-gain.json'
     checked = set()
-    Audio.stamp = runtime / 'omarchy-asahi-mic.repaired'
+    Audio.stamp = runtime / 'sigmaos-asahi-mic.repaired'
     operation = lambda save=False: run_once(Audio(), runtime, state, args.save_state or save, checked)
     if args.watch:
         # Let a service stop unwind through supervise so the subscriber exits too.
         signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))
         supervise(operation, program=Program(os.path.abspath(sys.argv[0])),
-                  changed=Installed(runtime / 'omarchy-asahi-mic.installed').changed)
+                  changed=Installed(runtime / 'sigmaos-asahi-mic.installed').changed)
     else:
         try:
             operation()

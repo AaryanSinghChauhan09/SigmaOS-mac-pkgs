@@ -12,15 +12,15 @@ Type = Path
 Operation = Install
 Operation = Upgrade
 Operation = Remove
-Target = usr/lib/omarchy-mac-boot/dtb-overlays/*/*.dtbo
+Target = usr/lib/sigmaos-mac-boot/dtb-overlays/*/*.dtbo
 
 [Trigger]
 Type = Package
 Operation = Install
 Operation = Upgrade
-Target = omarchy-mac-boot
+Target = sigmaos-mac-boot
 
 [Action]
 Description = Updating the confined m1n1 image of an M4 and later Mac...
 When = PostTransaction
-Exec = /usr/share/libalpm/scripts/omarchy-mac-boot-ctxr
+Exec = /usr/share/libalpm/scripts/sigmaos-mac-boot-ctxr

@@ -1,7 +1,7 @@
 #!/bin/bash
 
-# omarchy:summary=Print the mkinitcpio HOOKS the Apple Silicon kernel's initramfs is built with
-# omarchy:hidden=true
+# sigmaos:summary=Print the mkinitcpio HOOKS the Apple Silicon kernel's initramfs is built with
+# sigmaos:hidden=true
 
 # Resolves the configuration the way mkinitcpio -P does for the kernel's
 # default preset: a default_config or ALL_config in the preset is passed as
@@ -14,10 +14,10 @@
 
 set -euo pipefail
 
-conf=${OMARCHY_MKINITCPIO_CONF:-/etc/mkinitcpio.conf}
-conf_dir=${OMARCHY_MKINITCPIO_CONF_DIR:-$conf.d}
-preset_dir=${OMARCHY_MKINITCPIO_PRESET_DIR:-/etc/mkinitcpio.d}
-kernel=${OMARCHY_MKINITCPIO_KERNEL:-$(omarchy-mac-kernel 2>/dev/null || echo linux-asahi)}
+conf=${SIGMAOS_MKINITCPIO_CONF:-/etc/mkinitcpio.conf}
+conf_dir=${SIGMAOS_MKINITCPIO_CONF_DIR:-$conf.d}
+preset_dir=${SIGMAOS_MKINITCPIO_PRESET_DIR:-/etc/mkinitcpio.d}
+kernel=${SIGMAOS_MKINITCPIO_KERNEL:-$(sigmaos-mac-kernel 2>/dev/null || echo linux-asahi)}
 
 drop_ins=1
 add_hooks=() skip_hooks=()

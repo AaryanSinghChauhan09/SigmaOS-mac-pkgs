@@ -1,10 +1,10 @@
 #!/bin/bash
 # Usage: limine-menu-defaults MENU TEMPLATE
 # Mac Limine activations used to write timeout: 3 over the boot timeout in
-# Omarchy's menu template (omarchy-settings' default/limine/limine.conf). That
+# SigmaOS's menu template (sigmaos-settings' default/limine/limine.conf). That
 # exact line is this package's: it takes the template's timeout, and the
 # template's quiet: line where the menu has none. Every other menu is left to
-# Omarchy's own migrations, which treat any other timeout as the owner's.
+# SigmaOS's own migrations, which treat any other timeout as the owner's.
 
 set -uo pipefail
 

@@ -1,6 +1,6 @@
 #!/bin/bash -p
 
-# omarchy-lifecycle-dispatch provision-prepare. Owner provisioning runs this
+# sigmaos-lifecycle-dispatch provision-prepare. Owner provisioning runs this
 # before it asks the owner anything, on every attempt. It succeeds when this
 # Mac can finish setup: the disk is encrypted if install.conf asked for it (an
 # absent install.conf means encrypt), the initramfs loads the keyboard firmware
@@ -15,7 +15,7 @@ MAC_BOOT_ROOT=""
 if (( EUID == 0 )); then
   export PATH=/usr/local/sbin:/usr/local/bin:/usr/bin
 else
-  MAC_BOOT_ROOT=${OMARCHY_MAC_BOOT_ROOT:-}
+  MAC_BOOT_ROOT=${SIGMAOS_MAC_BOOT_ROOT:-}
 fi
-source "$MAC_BOOT_ROOT/usr/lib/omarchy-mac/boot/provision.sh"
+source "$MAC_BOOT_ROOT/usr/lib/sigmaos-mac/boot/provision.sh"
 provision_prepare

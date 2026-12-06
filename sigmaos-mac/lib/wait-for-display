@@ -2,14 +2,14 @@
 # Let Apple's native display replace simpledrm before the greeter opens its VT.
 # Keep the existing 10 s wait on other Macs; J514C also needs its native GPU.
 # A timeout never fails the greeter.
-omarchy-hw-apple-silicon || exit 0
+sigmaos-hw-apple-silicon || exit 0
 proc=/proc
 dev=/dev
 sys=/sys
 if (( EUID != 0 )); then
-  proc=${OMARCHY_PROC_ROOT:-/proc}
-  dev=${OMARCHY_DEV_ROOT:-/dev}
-  sys=${OMARCHY_SYS_ROOT:-/sys}
+  proc=${SIGMAOS_PROC_ROOT:-/proc}
+  dev=${SIGMAOS_DEV_ROOT:-/dev}
+  sys=${SIGMAOS_SYS_ROOT:-/sys}
 fi
 native_ready() {
   local path driver

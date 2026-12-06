@@ -3,7 +3,7 @@
 #
 # The image is what the Apple Silicon image producer (omacom/omarchy-mac-installer
 # image-builder) writes and the installer app puts on a Mac: an ESP tree with
-# m1n1, Limine and the Omarchy UKI, boot.img (ext4) and root.img (btrfs). Each
+# m1n1, Limine and the SigmaOS UKI, boot.img (ext4) and root.img (btrfs). Each
 # scenario assembles them into one GPT disk and boots it with the command line
 # of the first Limine kernel entry on that disk's ESP, as the Mac would.
 #
@@ -31,23 +31,23 @@ lane=""
 keep=0
 list=0
 requested=()
-run_id=${OMARCHY_VM_RUN_ID:-$(date -u +%Y%m%dT%H%M%SZ)-$$}
-state=${OMARCHY_VM_IMAGE_STATE_DIR:-$HOME/vm-mac-image}
-evidence_root=${OMARCHY_VM_EVIDENCE_DIR:-$HOME/vm-evidence}
+run_id=${SIGMAOS_VM_RUN_ID:-$(date -u +%Y%m%dT%H%M%SZ)-$$}
+state=${SIGMAOS_VM_IMAGE_STATE_DIR:-$HOME/vm-mac-image}
+evidence_root=${SIGMAOS_VM_EVIDENCE_DIR:-$HOME/vm-evidence}
 alarm_mirror=${OMARCHY_VM_ALARM_MIRROR:-'https://downloads.aicodelabs.com.au/mirror/alarm/20260906/$repo/os/$arch'}
-signing_key=${OMARCHY_VM_IMAGE_KEY_FILE:-$acceptance/keys/omarchy-arm-repository.asc}
+signing_key=${SIGMAOS_VM_IMAGE_KEY_FILE:-$acceptance/keys/sigmaos-arm-repository.asc}
 # The Mac boots through U-Boot's UEFI, and the image's boot tooling only builds
 # a UKI under UEFI, so the guest boots through QEMU's edk2 firmware: Arch
 # Linux's edk2-aarch64 from the permanent archive, pinned by digest.
 uefi_url=${OMARCHY_VM_UEFI_URL:-https://archive.archlinux.org/packages/e/edk2-aarch64/edk2-aarch64-202608-1-any.pkg.tar.zst}
-uefi_sha256=${OMARCHY_VM_UEFI_SHA256:-07651fafa99d4569ce59a1c1653eb83a4bb02112abeb1656e1354c0fd5b6aa69}
-vm_memory_mb=${OMARCHY_VM_MEMORY_MB:-8192}
-vm_cpus=${OMARCHY_VM_CPUS:-8}
-boot_timeout=${OMARCHY_VM_IMAGE_BOOT_TIMEOUT:-900}
-update_timeout=${OMARCHY_VM_IMAGE_UPDATE_TIMEOUT:-3600}
-disk_gib=${OMARCHY_VM_IMAGE_DISK_GIB:-35}
+uefi_sha256=${SIGMAOS_VM_UEFI_SHA256:-07651fafa99d4569ce59a1c1653eb83a4bb02112abeb1656e1354c0fd5b6aa69}
+vm_memory_mb=${SIGMAOS_VM_MEMORY_MB:-8192}
+vm_cpus=${SIGMAOS_VM_CPUS:-8}
+boot_timeout=${SIGMAOS_VM_IMAGE_BOOT_TIMEOUT:-900}
+update_timeout=${SIGMAOS_VM_IMAGE_UPDATE_TIMEOUT:-3600}
+disk_gib=${SIGMAOS_VM_IMAGE_DISK_GIB:-35}
 first_boot_offline=""
-[[ ${OMARCHY_VM_FIRST_BOOT_OFFLINE:-} != 1 ]] || first_boot_offline=1
+[[ ${SIGMAOS_VM_FIRST_BOOT_OFFLINE:-} != 1 ]] || first_boot_offline=1
 ESP_UUID=4F4D-5801
 BOOT_UUID=4f4d5801-424f-4f54-8000-000000000001
 ROOT_UUID=4f4d5801-524f-4f54-8000-000000000001
@@ -60,10 +60,10 @@ declare -A about=(
   [first-boot]="plain install (encrypt=0): first boot runs every deferred hardware step, owner setup, console login; Plymouth theme, /.snapshots, default sink"
   [conversion]="encrypted install: LUKS2 conversion in the initrd, first boot, owner setup re-keys to the owner password alone"
   [second-boot]="the re-keyed disk boots Limine's command line: a wrong password is refused, the owner's unlocks"
-  [password-change]="omarchy-drive-password moves the disk to a new password; the next boot unlocks with it and the login password stays"
+  [password-change]="sigmaos-drive-password moves the disk to a new password; the next boot unlocks with it and the login password stays"
   [update]="omarchy update -y on the re-keyed disk: packages upgrade, boot files verify, the updated disk boots (needs update-verify, omacom/omarchy-mac#543)"
-  [snapshot-restore]="omarchy-snapshot create adds a Limine entry that boots the snapshot; omarchy-snapshot restore puts it back (needs the snapshot boot check, ticket 36)"
-  [factory-reset]="omarchy-system-factory-reset wipes the owner, /etc drift and the old keys; owner setup runs again (needs reset-prepare, ticket 34)"
+  [snapshot-restore]="sigmaos-snapshot create adds a Limine entry that boots the snapshot; sigmaos-snapshot restore puts it back (needs the snapshot boot check, ticket 36)"
+  [factory-reset]="sigmaos-system-factory-reset wipes the owner, /etc drift and the old keys; owner setup runs again (needs reset-prepare, ticket 34)"
 )
 
 while (($#)); do
@@ -98,15 +98,15 @@ done
 [[ -n $image_dir || -n $payload ]] || { echo "give --image DIR or --payload ZIP" >&2; exit 1; }
 [[ -z $image_dir || -z $payload ]] || { echo "--image and --payload are exclusive" >&2; exit 1; }
 [[ -z $image_dir || -z $lane ]] || { echo "--lane is read from IMAGE with --image" >&2; exit 1; }
-[[ $run_id =~ ^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$ ]] || { echo "OMARCHY_VM_RUN_ID must be 1-64 letters, digits, dots, dashes or underscores" >&2; exit 1; }
+[[ $run_id =~ ^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$ ]] || { echo "SIGMAOS_VM_RUN_ID must be 1-64 letters, digits, dots, dashes or underscores" >&2; exit 1; }
 [[ $vm_cpus =~ ^[1-9][0-9]*$ && $vm_memory_mb =~ ^[1-9][0-9]*$ && $boot_timeout =~ ^[1-9][0-9]*$ && $disk_gib =~ ^[1-9][0-9]*$ &&
   $update_timeout =~ ^[1-9][0-9]*$ ]] || {
-  echo "OMARCHY_VM_CPUS, OMARCHY_VM_MEMORY_MB, OMARCHY_VM_IMAGE_BOOT_TIMEOUT, OMARCHY_VM_IMAGE_UPDATE_TIMEOUT and OMARCHY_VM_IMAGE_DISK_GIB must be positive integers" >&2
+  echo "SIGMAOS_VM_CPUS, SIGMAOS_VM_MEMORY_MB, SIGMAOS_VM_IMAGE_BOOT_TIMEOUT, SIGMAOS_VM_IMAGE_UPDATE_TIMEOUT and SIGMAOS_VM_IMAGE_DISK_GIB must be positive integers" >&2
   exit 1
 }
 [[ $uefi_url == https://* && $uefi_sha256 =~ ^[0-9a-f]{64}$ ]] || { echo "OMARCHY_VM_UEFI_URL must be https and OMARCHY_VM_UEFI_SHA256 a sha256" >&2; exit 1; }
 [[ $alarm_mirror == https://* && $alarm_mirror == *'$repo'* && $alarm_mirror == *'$arch'* ]] || {
-  echo 'OMARCHY_VM_ALARM_MIRROR must be an https URL containing $repo and $arch' >&2
+  echo 'SIGMAOS_VM_ALARM_MIRROR must be an https URL containing $repo and $arch' >&2
   exit 1
 }
 
@@ -185,9 +185,9 @@ trap 'exit 143' TERM
 # A desktop automounter would mount the run's loop and mapper devices, and ask
 # the Mac's owner for a password to do it.
 hide_devices_from_udisks() {
-  udev_rule=/run/udev/rules.d/60-omarchy-vm-mac-image-$$.rules
+  udev_rule=/run/udev/rules.d/60-sigmaos-vm-mac-image-$$.rules
   printf '%s\n' 'SUBSYSTEM=="block", KERNEL=="loop*", ENV{UDISKS_IGNORE}="1"' \
-    'SUBSYSTEM=="block", ENV{DM_NAME}=="omarchy-vm-*", ENV{UDISKS_IGNORE}="1"' |
+    'SUBSYSTEM=="block", ENV{DM_NAME}=="sigmaos-vm-*", ENV{UDISKS_IGNORE}="1"' |
     sudo -n install -D -m 0644 /dev/stdin "$udev_rule" && sudo -n udevadm control --reload ||
     fail "could not hide the run's loop devices from udisks"
 }
@@ -220,7 +220,7 @@ verify_image_dir() {
   fi
   line=$(field payload "$image_dir/PROVENANCE")
   IFS='|' read -r name size digest <<<"$line"
-  [[ $name =~ ^omarchy-[0-9]{4}\.[0-9]{2}\.[0-9]{2}-aarch64-apple-silicon-mac-$lane-os-package\.zip$ && $size =~ ^[1-9][0-9]*$ && $digest =~ ^[0-9a-f]{64}$ ]] ||
+  [[ $name =~ ^sigmaos-[0-9]{4}\.[0-9]{2}\.[0-9]{2}-aarch64-apple-silicon-mac-$lane-os-package\.zip$ && $size =~ ^[1-9][0-9]*$ && $digest =~ ^[0-9a-f]{64}$ ]] ||
     fail "PROVENANCE names no $lane Mac image payload"
   payload=$image_dir/$name
   [[ -f $payload ]] || fail "$image_dir lacks $name"
@@ -254,7 +254,7 @@ verify_members() {
   local line path digest count=0
   while IFS= read -r line; do
     IFS='|' read -r path digest <<<"$line"
-    [[ $path == boot.img || $path == root.img || $path == omarchy-volume.icns || $path == esp/* ]] || fail "IMAGE names an unexpected member $path"
+    [[ $path == boot.img || $path == root.img || $path == sigmaos-volume.icns || $path == esp/* ]] || fail "IMAGE names an unexpected member $path"
     [[ -f $work/payload/$path ]] || fail "payload lacks $path, which IMAGE names"
     [[ $(sha256 "$work/payload/$path") == "$digest" ]] || fail "$path does not match IMAGE"
     count=$((count + 1))
@@ -316,7 +316,7 @@ esp_read() {
 
 # Opens a LUKS partition with a passphrase file; sets OPENED to the mapper.
 open_luks() {
-  local name=omarchy-vm-$run_id-${#mappers[@]}
+  local name=sigmaos-vm-$run_id-${#mappers[@]}
   sudo -n cryptsetup open --key-file "$2" "$1" "$name" || fail "cryptsetup open $1"
   mappers+=("$name")
   OPENED=/dev/mapper/$name
@@ -390,9 +390,9 @@ build_generic_kernel() {
   gpg --batch --homedir "$home" --trust-model always --verify "$work/dl/$pkg.sig" "$work/dl/$pkg" 2>/dev/null ||
     fail "$pkg is not signed by an Arch Linux ARM key"
   local path
-  for path in update:/usr/lib/omarchy/mac-boot/update-verify \
-      snapshot-restore:/etc/boot/hooks/pre.d/04-omarchy-mac-snapshot-check \
-      factory-reset:/usr/lib/omarchy/mac-boot/reset-prepare; do
+  for path in update:/usr/lib/sigmaos/mac-boot/update-verify \
+      snapshot-restore:/etc/boot/hooks/pre.d/04-sigmaos-mac-snapshot-check \
+      factory-reset:/usr/lib/sigmaos/mac-boot/reset-prepare; do
     ! sudo -n test -e "$lower${path#*:}" || image_ships[${path%%:*}]=${path#*:}
   done
   local image_kernel
@@ -409,7 +409,7 @@ build_generic_kernel() {
     depmod "$ver"
     mkinitcpio -k "$ver" -S autodetect -g /tmp/initramfs-generic.img >/tmp/mkinitcpio.log 2>&1 ||
       { tail -n 30 /tmp/mkinitcpio.log >&2; exit 1; }
-    grep -q "Running build hook: \[omarchy-mac-encrypt\]" /tmp/mkinitcpio.log
+    grep -q "Running build hook: \[sigmaos-mac-encrypt\]" /tmp/mkinitcpio.log
     grep -q "Running build hook: \[asahi\]" /tmp/mkinitcpio.log
     cp /boot/Image /tmp/Image-generic
     printf "%s\n" "$ver" >/tmp/generic.version
@@ -425,11 +425,11 @@ build_generic_kernel() {
   ' bash "$work" "$lower" "$pkg" "$image_kernel" "$chroot_script" || fail "the generic initramfs did not build inside the image root"
   sudo -n chown "$(id -u):$(id -g)" "$work/generic"/*
   local hook_files
-  hook_files=$(lsinitcpio "$work/generic/initramfs-generic.img" | grep -c 'omarchy-mac-encrypt') || true
-  ((hook_files >= 3)) || fail "the generic initramfs carries no omarchy-mac-encrypt unit"
+  hook_files=$(lsinitcpio "$work/generic/initramfs-generic.img" | grep -c 'sigmaos-mac-encrypt') || true
+  ((hook_files >= 3)) || fail "the generic initramfs carries no sigmaos-mac-encrypt unit"
   lsinitcpio "$work/generic/initramfs-generic.img" | grep -q 'keydev\\x2droot.mount.d' ||
     fail "the generic initramfs lacks the sd-encrypt key-mount ordering drop-in"
-  lsinitcpio "$work/generic/initramfs-generic.img" | grep -F 'keydev-root-umount.service.d/omarchy-mac-encrypt.conf' >/dev/null ||
+  lsinitcpio "$work/generic/initramfs-generic.img" | grep -F 'keydev-root-umount.service.d/sigmaos-mac-encrypt.conf' >/dev/null ||
     fail "the generic initramfs lacks the drop-in that unmounts the key device before switch-root"
   cp "$work/generic/mkinitcpio.log" "$evidence_dir/"
   while ((${#mounts[@]})); do umount_last; done
@@ -456,7 +456,7 @@ fetch_uefi() {
 # hang; QEMU's own HVF support leaves the ITS out with Apple's GIC too. A GICv2m
 # raises ordinary SPIs, works on every host, and keeps one interrupt per virtio
 # queue: small reads and writes ran 50-65% faster than with no MSI controller.
-machine=${OMARCHY_VM_MACHINE:-virt,accel=kvm,gic-version=3,msi=gicv2m,acpi=off}
+machine=${SIGMAOS_VM_MACHINE:-virt,accel=kvm,gic-version=3,msi=gicv2m,acpi=off}
 make_apple_dtb() {
   qemu-system-aarch64 -M "$machine,dumpdtb=$work/apple.dtb" -cpu host -m "$vm_memory_mb" -smp "$vm_cpus" \
     -display none >/dev/null 2>&1 || fail "could not dump QEMU's virt device tree"
@@ -475,14 +475,14 @@ make_disk() {
     fail "sgdisk"
   local dev
   attach -P "$disk"; dev=$ATTACHED
-  sudo -n mkfs.vfat -F 32 -i "${ESP_UUID/-/}" -n OMARCHY_EFI "${dev}p1" >/dev/null || fail "mkfs.vfat"
+  sudo -n mkfs.vfat -F 32 -i "${ESP_UUID/-/}" -n SIGMAOS_EFI "${dev}p1" >/dev/null || fail "mkfs.vfat"
   local entries
   shopt -s nullglob; entries=("$work/payload/esp"/* "$work/payload/esp"/.[!.]*); shopt -u nullglob
   esp mcopy -s -i "${dev}p1" "${entries[@]}" ::/ || fail "mcopy the payload's ESP tree onto ${dev}p1"
-  esp mdir -i "${dev}p1" ::/omarchy >/dev/null 2>&1 || esp mmd -i "${dev}p1" ::/omarchy || fail "mmd ::/omarchy"
+  esp mdir -i "${dev}p1" ::/sigmaos >/dev/null 2>&1 || esp mmd -i "${dev}p1" ::/sigmaos || fail "mmd ::/sigmaos"
   if [[ -n $install_conf ]]; then
     printf '%s' "$install_conf" >"$work/install.conf"
-    esp mcopy -i "${dev}p1" "$work/install.conf" ::/omarchy/install.conf || fail "mcopy install.conf onto the ESP"
+    esp mcopy -i "${dev}p1" "$work/install.conf" ::/sigmaos/install.conf || fail "mcopy install.conf onto the ESP"
     rm -f "$work/install.conf"
   fi
   detach_last
@@ -518,9 +518,9 @@ disk_cmdline() {
 # Owner setup asks on tty1; the guest has no display, so credential drop-ins
 # move it to the serial console, and the serial login waits for it.
 provision_dropin=$'[Service]\nTTYPath=/dev/ttyAMA0\nTTYRows=40\nTTYColumns=120\n'
-getty_dropin=$'[Unit]\nAfter=omarchy-provision-owner.service\n'
+getty_dropin=$'[Unit]\nAfter=sigmaos-provision-owner.service\n'
 vm_append="console=ttyAMA0,115200 loglevel=7 systemd.show_status=true systemd.journald.forward_to_console=1 plymouth.enable=0"
-vm_append+=" systemd.set_credential_binary=systemd.unit-dropin.omarchy-provision-owner.service:$(printf '%s' "$provision_dropin" | base64 -w0)"
+vm_append+=" systemd.set_credential_binary=systemd.unit-dropin.sigmaos-provision-owner.service:$(printf '%s' "$provision_dropin" | base64 -w0)"
 vm_append+=" systemd.set_credential_binary=systemd.unit-dropin.serial-getty@ttyAMA0.service:$(printf '%s' "$getty_dropin" | base64 -w0)"
 
 serial_log=""
@@ -651,7 +651,7 @@ owner_setup() {
   fi
   serial_send $'\r'
   serial_expect 'login: |Setup hit an error' "$what: owner setup finished and the console login" "$setup_timeout"
-  [[ $serial_match == 'login: ' ]] || fail "$what: owner setup hit an error (its log is in the guest's /var/log/omarchy-provision-owner.log)"
+  [[ $serial_match == 'login: ' ]] || fail "$what: owner setup hit an error (its log is in the guest's /var/log/sigmaos-provision-owner.log)"
   ! grep -aq 'recovery key' "$serial_log" || fail "$what: owner setup showed a disk recovery key"
 }
 
@@ -710,7 +710,7 @@ guest_run() {
 }
 
 first_boot_finished() {
-  serial_expect 'Finished .*Omarchy first boot|First boot stopped: [^[:cntrl:]]*' "$1: first boot"
+  serial_expect 'Finished .*SigmaOS first boot|First boot stopped: [^[:cntrl:]]*' "$1: first boot"
   [[ $serial_match == Finished* ]] || fail "$1: $serial_match"
 }
 
@@ -719,7 +719,7 @@ unlock_prompt() {
 }
 
 no_emergency() {
-  ! grep -aq "Emergency Mode\|Failed to start .*Encrypt the Omarchy Mac root\|Failed to mount /run/systemd/cryptsetup/keydev-root" "$serial_log" ||
+  ! grep -aq "Emergency Mode\|Failed to start .*Encrypt the SigmaOS Mac root\|Failed to mount /run/systemd/cryptsetup/keydev-root" "$serial_log" ||
     fail "$1: emergency mode or a failed unlock (see ${serial_log##*/})"
   boot_writable "$1"
 }
@@ -752,19 +752,19 @@ umount_root() {
 
 keep_guest_logs() {
   local prefix=$1 log
-  for log in omarchy-mac-first-boot.log omarchy-provision-owner.log; do
+  for log in sigmaos-mac-first-boot.log sigmaos-provision-owner.log; do
     ! sudo -n test -f "$work/log/$log" || sudo -n cat "$work/log/$log" >"$evidence_dir/$prefix-$log"
   done
 }
 
 owner_state() {
-  local what=$1 root=$work/mnt st=$work/mnt/var/lib/omarchy/mac-first-boot
+  local what=$1 root=$work/mnt st=$work/mnt/var/lib/sigmaos/mac-first-boot
   sudo -n test ! -e "$st/pending" || fail "$what: first boot left its pending marker"
   sudo -n test ! -e "$st/last-error" || fail "$what: first boot failed: $(sudo -n cat "$st/last-error")"
   sudo -n grep -q '^master=[0-9A-F]\{40\}$' "$st/keyring" || fail "$what: no per-Mac pacman master key recorded"
-  sudo -n test ! -e "$root/var/lib/omarchy/provisioning/pending" || fail "$what: owner setup left provisioning pending"
+  sudo -n test ! -e "$root/var/lib/sigmaos/provisioning/pending" || fail "$what: owner setup left provisioning pending"
   sudo -n grep -q "^$owner_user:" "$root/etc/passwd" || fail "$what: owner setup created no $owner_user account"
-  sudo -n grep -q 'first-boot setup complete' "$work/log/omarchy-provision-owner.log" || fail "$what: owner setup did not log its completion"
+  sudo -n grep -q 'first-boot setup complete' "$work/log/sigmaos-provision-owner.log" || fail "$what: owner setup did not log its completion"
 }
 
 # The boot splash: the theme configured, and the theme in the UKI Limine boots.
@@ -772,12 +772,12 @@ check_plymouth() {
   local root=$work/mnt theme uki
   theme=$(sudo -n awk -F= '/^\[Daemon\]/ { d = 1; next } /^\[/ { d = 0 } d && $1 == "Theme" { t = $2 } END { print t }' "$root/etc/plymouth/plymouthd.conf" 2>/dev/null) || true
   [[ -n $theme ]] || theme=$(sudo -n awk -F= '$1 == "Theme" { t = $2 } END { print t }' "$root/usr/share/plymouth/plymouthd.defaults" 2>/dev/null) || true
-  if [[ $theme != omarchy ]]; then
-    not_ok "$1: the Plymouth theme is ${theme:-unset}, not omarchy"
+  if [[ $theme != sigmaos ]]; then
+    not_ok "$1: the Plymouth theme is ${theme:-unset}, not sigmaos"
     return 0
   fi
-  uki=$(sudo -n find "$work/esp/EFI/Linux" -maxdepth 1 -name 'omarchy_*.efi' ! -name '*fallback*' | head -n 1)
-  [[ -n $uki ]] || { not_ok "$1: no Omarchy UKI on the ESP to hold the splash"; return 0; }
+  uki=$(sudo -n find "$work/esp/EFI/Linux" -maxdepth 1 -name 'sigmaos_*.efi' ! -name '*fallback*' | head -n 1)
+  [[ -n $uki ]] || { not_ok "$1: no SigmaOS UKI on the ESP to hold the splash"; return 0; }
   sudo -n cat "$uki" >"$work/uki.efi"
   python3 - "$work/uki.efi" "$work/uki-initrd.img" <<'PY' || { not_ok "$1: the UKI has no .initrd section"; return 0; }
 import struct, sys
@@ -791,10 +791,10 @@ for i in range(sections):
         sys.exit(0)
 sys.exit(1)
 PY
-  if lsinitcpio "$work/uki-initrd.img" | grep -Eq '(^|/)usr/share/plymouth/themes/omarchy/'; then
-    ok "$1: the Plymouth theme is omarchy, in the configuration and in the UKI's initramfs"
+  if lsinitcpio "$work/uki-initrd.img" | grep -Eq '(^|/)usr/share/plymouth/themes/sigmaos/'; then
+    ok "$1: the Plymouth theme is sigmaos, in the configuration and in the UKI's initramfs"
   else
-    not_ok "$1: the Plymouth theme is omarchy, but the UKI's initramfs does not carry it"
+    not_ok "$1: the Plymouth theme is sigmaos, but the UKI's initramfs does not carry it"
   fi
 }
 
@@ -843,15 +843,15 @@ scenario_first_boot() {
   mount_root "${dev}p3"
   keep_guest_logs first-boot
   owner_state first-boot
-  if sudo -n test -e "$work/mnt/var/lib/omarchy/image/deferred-steps"; then
-    not_ok "first-boot: deferred hardware steps still queued: $(sudo -n cat "$work/mnt/var/lib/omarchy/image/deferred-steps" | tr '\n' ' ')"
+  if sudo -n test -e "$work/mnt/var/lib/sigmaos/image/deferred-steps"; then
+    not_ok "first-boot: deferred hardware steps still queued: $(sudo -n cat "$work/mnt/var/lib/sigmaos/image/deferred-steps" | tr '\n' ' ')"
   else
     ok "first-boot: every deferred hardware step completed${first_boot_offline:+ with no network device}"
   fi
-  sudo -n grep -qx 'encrypt=0' "$work/mnt/var/lib/omarchy/mac-first-boot/install.conf" || fail "first-boot: install.conf was not persisted"
+  sudo -n grep -qx 'encrypt=0' "$work/mnt/var/lib/sigmaos/mac-first-boot/install.conf" || fail "first-boot: install.conf was not persisted"
   esp_read "${dev}p1" "$work/esp"
-  sudo -n test ! -e "$work/esp/omarchy/install.conf" || fail "first-boot: install.conf is still on the ESP"
-  sudo -n grep -Fq 'boot():/EFI/Linux/omarchy_' "$work/esp/limine.conf" || fail "first-boot: limine.conf boots no Omarchy UKI"
+  sudo -n test ! -e "$work/esp/sigmaos/install.conf" || fail "first-boot: install.conf is still on the ESP"
+  sudo -n grep -Fq 'boot():/EFI/Linux/sigmaos_' "$work/esp/limine.conf" || fail "first-boot: limine.conf boots no SigmaOS UKI"
   local machine_id
   machine_id=$(sudo -n cat "$work/mnt/etc/machine-id")
   [[ $machine_id =~ ^[0-9a-f]{32}$ ]] || fail "first-boot: first boot left no machine ID"
@@ -865,7 +865,7 @@ scenario_first_boot() {
   umount_root "${dev}p3"
   mkdir -p "$work/boot"
   mount_tracked -o ro "${dev}p2" "$work/boot"
-  sudo -n grep -q 'phase=declined' "$work/boot/omarchy/encrypt.state" || fail "first-boot: encrypt.state does not record the decline"
+  sudo -n grep -q 'phase=declined' "$work/boot/sigmaos/encrypt.state" || fail "first-boot: encrypt.state does not record the decline"
   umount_last
   detach_last
   ok "first-boot: encrypt.state records phase=declined"
@@ -883,7 +883,7 @@ scenario_conversion() {
   serial_expect 'rebuilding the Limine UKI and entries' "conversion: Limine rebuilt for the LUKS root"
   serial_expect 'sysroot.mount drop-in What=/dev/mapper/root' "conversion: sysroot repointed"
   first_boot_finished conversion
-  ! grep -aq 'Failed to start .*Encrypt the Omarchy Mac root\|update-grub failed\|mkinitcpio -P failed\|omarchy-mac-boot-update failed' "$log" ||
+  ! grep -aq 'Failed to start .*Encrypt the SigmaOS Mac root\|update-grub failed\|mkinitcpio -P failed\|sigmaos-mac-boot-update failed' "$log" ||
     fail "conversion: the encrypt unit reported a failure"
   local conversion
   conversion=$(grep -a -o 'conversion finished in [0-9]*s ([0-9]* MiB/s)' "$log" | tail -n 1)
@@ -904,16 +904,16 @@ scenario_conversion() {
   ok "conversion: the owner's password (slot $owner_slot) opens the disk, and no other key slot is left for the temporary key or a recovery key"
   mkdir -p "$work/boot"
   mount_tracked -o ro "${dev}p2" "$work/boot"
-  sudo -n grep -q 'phase=finished' "$work/boot/omarchy/encrypt.state" || fail "conversion: encrypt.state is not phase=finished"
-  sudo -n grep -q "luks_uuid=$luks" "$work/boot/omarchy/encrypt.state" || fail "conversion: encrypt.state names another LUKS UUID"
-  sudo -n grep -Fxq "owner_slot=$owner_slot" "$work/boot/omarchy/encrypt.state" && ! sudo -n grep -q '^recovery_slot=' "$work/boot/omarchy/encrypt.state" ||
+  sudo -n grep -q 'phase=finished' "$work/boot/sigmaos/encrypt.state" || fail "conversion: encrypt.state is not phase=finished"
+  sudo -n grep -q "luks_uuid=$luks" "$work/boot/sigmaos/encrypt.state" || fail "conversion: encrypt.state names another LUKS UUID"
+  sudo -n grep -Fxq "owner_slot=$owner_slot" "$work/boot/sigmaos/encrypt.state" && ! sudo -n grep -q '^recovery_slot=' "$work/boot/sigmaos/encrypt.state" ||
     fail "conversion: encrypt.state does not record the owner's slot $owner_slot alone"
-  sudo -n test ! -e "$work/boot/omarchy/luks-key" || fail "conversion: the temporary key is still on the Boot partition"
+  sudo -n test ! -e "$work/boot/sigmaos/luks-key" || fail "conversion: the temporary key is still on the Boot partition"
   umount_last
   mount_root "${dev}p3" "$owner_key"
   keep_guest_logs conversion
   owner_state conversion
-  sudo -n test ! -e "$work/mnt/var/lib/omarchy/provisioning/luks-key" || fail "conversion: the provisioning copy of the temporary key remains"
+  sudo -n test ! -e "$work/mnt/var/lib/sigmaos/provisioning/luks-key" || fail "conversion: the provisioning copy of the temporary key remains"
   sudo -n grep -q "^root UUID=$luks none luks" "$work/mnt/etc/crypttab" || fail "conversion: /etc/crypttab does not name the LUKS root"
   ! sudo -n grep -q 'rd.luks.key=' "$work/mnt/etc/default/grub" || fail "conversion: /etc/default/grub still names the temporary key"
   esp_read "${dev}p1" "$work/esp"
@@ -957,22 +957,22 @@ scenario_password_change() {
   secrets+=("$new_password")
   copy_disk "$conversion_disk" "$disk"
   disk_cmdline "$disk"
-  say "password-change: omarchy-drive-password from the owner's console"
+  say "password-change: sigmaos-drive-password from the owner's console"
   boot_guest "$disk" "$log" "$DISK_CMDLINE"
   unlock_prompt password-change
   serial_type "$owner_password"
   console_login password-change "$owner_password" || fail "password-change: $owner_user could not log in with the password setup gave"
   local replies=("\[sudo\] password for [a-z]+:=$owner_password" "Current encryption password=$owner_password"
     "Enter passphrase to be changed:=$owner_password" "New encryption password=$new_password" "Confirm new encryption password=$new_password")
-  guest_run "password-change: omarchy-drive-password" omarchy-drive-password "${replies[@]}"
+  guest_run "password-change: sigmaos-drive-password" sigmaos-drive-password "${replies[@]}"
   # Its drive list is an unprivileged blkid, which only reads the cache a root
   # blkid leaves in /run/blkid: before one has run this boot, it finds no drive.
   if ((guest_status != 0)) && [[ $guest_output == *"No encrypted drives"* ]]; then
-    not_ok "password-change: omarchy-drive-password finds no encrypted drive until root has run blkid this boot (its unprivileged blkid only reads /run/blkid/blkid.tab)"
+    not_ok "password-change: sigmaos-drive-password finds no encrypted drive until root has run blkid this boot (its unprivileged blkid only reads /run/blkid/blkid.tab)"
     guest_run "password-change: sudo blkid" "sudo blkid >/dev/null" "${replies[0]}"
-    guest_run "password-change: omarchy-drive-password" omarchy-drive-password "${replies[@]}"
+    guest_run "password-change: sigmaos-drive-password" sigmaos-drive-password "${replies[@]}"
   fi
-  ((guest_status == 0)) || fail "password-change: omarchy-drive-password exited $guest_status (see ${log##*/})"
+  ((guest_status == 0)) || fail "password-change: sigmaos-drive-password exited $guest_status (see ${log##*/})"
   settle_guest
   stop_guest
   attach -P "$disk"; dev=$ATTACHED
@@ -1007,10 +1007,10 @@ scenario_password_change() {
 # hidden cursor) and OSC (the shell's systemd context markers).
 runtime_versions() {
   tr -d '\r' | sed -E -e $'s/\x1b\\][^\x07\x1b]*(\x07|\x1b\\\\)//g' -e $'s/\x1b\\[[0-9;?]*[[:alpha:]]//g' |
-    grep -aoE '^omarchy(-settings|-mac|-mac-boot)? [^[:space:]]+' | sort
+    grep -aoE '^sigmaos(-settings|-mac|-mac-boot)? [^[:space:]]+' | sort
 }
 
-# The owner updates from the console as omarchy update -y runs on a Mac: the
+# The owner updates from the console as sigmaos update -y runs on a Mac: the
 # guest's network reaches the image's own repositories. The update must finish
 # with its boot files verified (update-verify), and the updated disk must boot
 # Limine's command line again. The guest's initramfs is still the one built
@@ -1025,28 +1025,28 @@ scenario_update() {
   local disk=$work/update.img log=$evidence_dir/update-serial.log replies before after name version upgraded
   copy_disk "$conversion_disk" "$disk"
   disk_cmdline "$disk"
-  say "update: omarchy update -y from the owner's console"
+  say "update: sigmaos update -y from the owner's console"
   boot_guest "$disk" "$log" "$DISK_CMDLINE"
   unlock_prompt update
   serial_type "$owner_password"
   console_login update "$owner_password" || fail "update: $owner_user could not log in with the password setup gave"
-  guest_run "update: installed runtime" "pacman -Q --color never omarchy omarchy-settings omarchy-mac omarchy-mac-boot"
+  guest_run "update: installed runtime" "pacman -Q --color never sigmaos sigmaos-settings sigmaos-mac sigmaos-mac-boot"
   before=$(runtime_versions <<<"$guest_output") || true
   [[ -n $before ]] || fail "update: pacman -Q lists no runtime package before the update (see ${log##*/})"
   # The reboot the update offers is declined, and so is removing orphans (an
   # owner's choice that -y does not make): the guest is stopped and booted again below.
   replies=("\[sudo\] password for [a-z]+:=$owner_password" "Reboot\?=n" "Ready\?=n"
     "Remove [0-9]+ orphaned package\(s\)\?=n")
-  guest_wait=$update_timeout guest_run "update: omarchy update -y" "omarchy update -y" "${replies[@]}"
-  ((guest_status == 0)) || fail "update: omarchy update -y exited $guest_status (see ${log##*/})"
+  guest_wait=$update_timeout guest_run "update: sigmaos update -y" "sigmaos update -y" "${replies[@]}"
+  ((guest_status == 0)) || fail "update: sigmaos update -y exited $guest_status (see ${log##*/})"
   [[ $guest_output == *"boot files match"* ]] ||
-    fail "update: omarchy update finished without the boot files verified (see ${log##*/})"
+    fail "update: sigmaos update finished without the boot files verified (see ${log##*/})"
   if [[ $guest_output == *"Continuing the update without a snapshot"* ]]; then
-    not_ok "update: omarchy update took no snapshot before the upgrade (see ${log##*/})"
+    not_ok "update: sigmaos update took no snapshot before the upgrade (see ${log##*/})"
   fi
   upgraded=$(grep -acE 'upgrading [^ ]+\.\.\.|\( *[0-9]+/[0-9]+\) upgrading ' "$log") || true
-  ok "update: omarchy update -y finished with the boot files verified ($upgraded packages upgraded)"
-  guest_run "update: installed runtime" "pacman -Q --color never omarchy omarchy-settings omarchy-mac omarchy-mac-boot"
+  ok "update: sigmaos update -y finished with the boot files verified ($upgraded packages upgraded)"
+  guest_run "update: installed runtime" "pacman -Q --color never sigmaos sigmaos-settings sigmaos-mac sigmaos-mac-boot"
   after=$(runtime_versions <<<"$guest_output") || true
   [[ -n $after ]] || fail "update: pacman -Q lists no runtime package after the update (see ${log##*/})"
   echo "runtime_before_update=$(paste -sd, - <<<"$before")" >>"$evidence_dir/run.txt"
@@ -1090,7 +1090,7 @@ snapshot_cmdline() {
 }
 
 # The owner snapshots the re-keyed disk and changes /etc. The snapshot's Limine
-# entry boots the snapshot without the change; omarchy-snapshot restore from
+# entry boots the snapshot without the change; sigmaos-snapshot restore from
 # there, through the Mac's snapshot check, puts it back, and the normal entry
 # then boots the restored root. The check compares the running kernel with the
 # installed linux-aurora, which the guest's generic kernel never is: a refusal
@@ -1098,7 +1098,7 @@ snapshot_cmdline() {
 # a Mac.
 scenario_snapshot_restore() {
   if [[ -z ${image_ships[snapshot-restore]:-} ]]; then
-    skip "snapshot-restore: the image has no /etc/boot/hooks/pre.d/04-omarchy-mac-snapshot-check (snapshot boot and restore, ticket 36)"
+    skip "snapshot-restore: the image has no /etc/boot/hooks/pre.d/04-sigmaos-mac-snapshot-check (snapshot boot and restore, ticket 36)"
     return 0
   fi
   need_conversion snapshot-restore
@@ -1111,24 +1111,24 @@ scenario_snapshot_restore() {
   unlock_prompt snapshot-restore
   serial_type "$owner_password"
   console_login snapshot-restore "$owner_password" || fail "snapshot-restore: $owner_user could not log in"
-  guest_run "snapshot-restore: omarchy-snapshot create" "omarchy-snapshot create" "$sudo_reply"
-  ((guest_status == 0)) || fail "snapshot-restore: omarchy-snapshot create exited $guest_status (see ${log##*/})"
-  guest_wait=300 guest_run "snapshot-restore: limine-snapper-sync" "sudo limine-snapper-sync; sleep 5; sudo touch /etc/omarchy-vm-after-snapshot; sync" "$sudo_reply"
+  guest_run "snapshot-restore: sigmaos-snapshot create" "sigmaos-snapshot create" "$sudo_reply"
+  ((guest_status == 0)) || fail "snapshot-restore: sigmaos-snapshot create exited $guest_status (see ${log##*/})"
+  guest_wait=300 guest_run "snapshot-restore: limine-snapper-sync" "sudo limine-snapper-sync; sleep 5; sudo touch /etc/sigmaos-vm-after-snapshot; sync" "$sudo_reply"
   settle_guest
   stop_guest
   snapshot_cmdline "$disk" snapshot-restore
-  [[ -n $SNAP_CMDLINE ]] || fail "snapshot-restore: limine.conf has no snapshot entry after omarchy-snapshot create"
-  ok "snapshot-restore: omarchy-snapshot create added a Limine snapshot entry ($(grep -oE 'subvol=[^ ,]+' <<<"$SNAP_CMDLINE" | head -1))"
+  [[ -n $SNAP_CMDLINE ]] || fail "snapshot-restore: limine.conf has no snapshot entry after sigmaos-snapshot create"
+  ok "snapshot-restore: sigmaos-snapshot create added a Limine snapshot entry ($(grep -oE 'subvol=[^ ,]+' <<<"$SNAP_CMDLINE" | head -1))"
   log=$evidence_dir/snapshot-restore-snapshot-serial.log
   boot_guest "$disk" "$log" "$SNAP_CMDLINE"
   unlock_prompt snapshot-restore
   serial_type "$owner_password"
   console_login snapshot-restore "$owner_password" || fail "snapshot-restore: no login on the snapshot boot"
   no_emergency snapshot-restore
-  guest_run "snapshot-restore: snapshot root" "test ! -e /etc/omarchy-vm-after-snapshot && echo __marker_absent_\$((40+2))__; findmnt -no FSTYPE /"
+  guest_run "snapshot-restore: snapshot root" "test ! -e /etc/sigmaos-vm-after-snapshot && echo __marker_absent_\$((40+2))__; findmnt -no FSTYPE /"
   grep -aq '__marker_absent_42__' "$log" || fail "snapshot-restore: the snapshot boot still shows the change made after the snapshot"
   ok "snapshot-restore: the snapshot's Limine entry boots (unlock, login) into the snapshot, without the later change"
-  guest_wait=900 guest_run "snapshot-restore: omarchy-snapshot restore" "omarchy-snapshot restore" "$sudo_reply" \
+  guest_wait=900 guest_run "snapshot-restore: sigmaos-snapshot restore" "sigmaos-snapshot restore" "$sudo_reply" \
     "[Rr]eboot[^?[:cntrl:]]*\?[^[:cntrl:]]*=n" "\([yY]/[nN]\)=y" "\[[yY]/[nN]\]=y" "Press Enter to close\.="
   echo "$guest_output" | tr -d '\r' | sed -E $'s/\x1b\\[[0-9;?]*[[:alpha:]]//g' | tail -n 40 >"$evidence_dir/snapshot-restore-restore-output.txt"
   if ((guest_status != 0)) && grep -aqE 'running kernel is [^ ]+-aarch64-ARCH, not the installed linux-aurora' <<<"$guest_output"; then
@@ -1136,8 +1136,8 @@ scenario_snapshot_restore() {
     skip "snapshot-restore: restore: the Mac's snapshot check refused it because the guest runs the generic kernel, not linux-aurora; a Mac qualifies the restore"
     return 0
   fi
-  ((guest_status == 0)) || fail "snapshot-restore: omarchy-snapshot restore exited $guest_status (see snapshot-restore-restore-output.txt)"
-  ok "snapshot-restore: omarchy-snapshot restore (limine-snapper-restore with the Mac's snapshot check) finished"
+  ((guest_status == 0)) || fail "snapshot-restore: sigmaos-snapshot restore exited $guest_status (see snapshot-restore-restore-output.txt)"
+  ok "snapshot-restore: sigmaos-snapshot restore (limine-snapper-restore with the Mac's snapshot check) finished"
   settle_guest
   stop_guest
   disk_cmdline "$disk"
@@ -1147,20 +1147,20 @@ scenario_snapshot_restore() {
   serial_type "$owner_password"
   console_login snapshot-restore "$owner_password" || fail "snapshot-restore: no login after the restore"
   no_emergency snapshot-restore
-  guest_run "snapshot-restore: restored root" "test ! -e /etc/omarchy-vm-after-snapshot && echo __restored_\$((40+2))__; findmnt -no OPTIONS / | grep -o 'subvol=[^,]*'"
+  guest_run "snapshot-restore: restored root" "test ! -e /etc/sigmaos-vm-after-snapshot && echo __restored_\$((40+2))__; findmnt -no OPTIONS / | grep -o 'subvol=[^,]*'"
   grep -aq '__restored_42__' "$log" || fail "snapshot-restore: after the restore the normal boot still has the change made after the snapshot"
   stop_guest
   ok "snapshot-restore: the normal Limine entry boots the restored root: unlock, login, the post-snapshot change gone"
 }
 
-# The owner runs omarchy-system-factory-reset at the console of the re-keyed
+# The owner runs sigmaos-system-factory-reset at the console of the re-keyed
 # disk, confirming with the disk password and "reset". The next boot finishes
 # the reset without asking for the old password and runs owner setup again:
 # afterwards only the new owner's password opens the disk, /etc drift and the old owner's files are gone, and the next boot
 # unlocks with the new password.
 scenario_factory_reset() {
   if [[ -z ${image_ships[factory-reset]:-} ]]; then
-    skip "factory-reset: the image has no /usr/lib/omarchy/mac-boot/reset-prepare (factory reset through lifecycle dispatch, ticket 34)"
+    skip "factory-reset: the image has no /usr/lib/sigmaos/mac-boot/reset-prepare (factory reset through lifecycle dispatch, ticket 34)"
     return 0
   fi
   need_conversion factory-reset
@@ -1168,18 +1168,18 @@ scenario_factory_reset() {
   sudo_reply="\[sudo\] password for [a-z]+:=$owner_password"
   copy_disk "$conversion_disk" "$disk"
   disk_cmdline "$disk"
-  say "factory-reset: omarchy-system-factory-reset from the owner's console"
+  say "factory-reset: sigmaos-system-factory-reset from the owner's console"
   boot_guest "$disk" "$log" "$DISK_CMDLINE"
   unlock_prompt factory-reset
   serial_type "$owner_password"
   console_login factory-reset "$owner_password" || fail "factory-reset: $owner_user could not log in"
-  guest_run "factory-reset: owner file" "touch ~/omarchy-vm-owner-file; sudo touch /etc/omarchy-vm-drift" "$sudo_reply"
-  guest_wait=900 guest_run "factory-reset: omarchy-system-factory-reset" "omarchy-system-factory-reset" "$sudo_reply" \
+  guest_run "factory-reset: owner file" "touch ~/sigmaos-vm-owner-file; sudo touch /etc/sigmaos-vm-drift" "$sudo_reply"
+  guest_wait=900 guest_run "factory-reset: sigmaos-system-factory-reset" "sigmaos-system-factory-reset" "$sudo_reply" \
     "Passphrase> =$owner_password" "ype 'reset' to continue=reset" "Reboot to complete the reset\?=n"
   echo "$guest_output" | tr -d '\r' | sed -E $'s/\x1b\\[[0-9;?]*[[:alpha:]]//g' | tail -n 40 >"$evidence_dir/factory-reset-output.txt"
-  ((guest_status == 0)) || fail "factory-reset: omarchy-system-factory-reset exited $guest_status (see factory-reset-output.txt)"
+  ((guest_status == 0)) || fail "factory-reset: sigmaos-system-factory-reset exited $guest_status (see factory-reset-output.txt)"
   grep -aq 'Reset staged' "$log" || fail "factory-reset: the reset was not staged (see factory-reset-output.txt)"
-  ok "factory-reset: omarchy-system-factory-reset staged the reset through lifecycle dispatch"
+  ok "factory-reset: sigmaos-system-factory-reset staged the reset through lifecycle dispatch"
   settle_guest
   stop_guest
   disk_cmdline "$disk"
@@ -1197,8 +1197,8 @@ scenario_factory_reset() {
   mount_root "${dev}p3" "$new_owner_key"
   keep_guest_logs factory-reset
   owner_state factory-reset
-  sudo -n test ! -e "$work/mnt/etc/omarchy-vm-drift" || fail "factory-reset: /etc drift survived the reset"
-  sudo -n test ! -e "$work/mnt/home/$owner_user/omarchy-vm-owner-file" || fail "factory-reset: the old owner's file survived the reset"
+  sudo -n test ! -e "$work/mnt/etc/sigmaos-vm-drift" || fail "factory-reset: /etc drift survived the reset"
+  sudo -n test ! -e "$work/mnt/home/$owner_user/sigmaos-vm-owner-file" || fail "factory-reset: the old owner's file survived the reset"
   umount_root "${dev}p3"
   detach_last
   ok "factory-reset: the new owner's password only, /etc drift and the old owner's files gone, owner setup complete"

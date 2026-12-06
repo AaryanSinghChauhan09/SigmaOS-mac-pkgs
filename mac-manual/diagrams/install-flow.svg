@@ -40,7 +40,7 @@
 </g>
 <g class="node tone-blue">
 <rect x="472" y="240" width="196" height="74"/>
-<text class="n-title" x="484" y="261">omarchy-mac-boot</text>
+<text class="n-title" x="484" y="261">sigmaos-mac-boot</text>
 <text class="n-sub" x="484" y="280">vendor firmware, HID,</text>
 <text class="n-sub" x="484" y="297">optional LUKS</text>
 </g>
@@ -52,9 +52,9 @@
 </g>
 <g class="node tone-brand">
 <rect x="20" y="240" width="196" height="74"/>
-<text class="n-title" x="32" y="261">Omarchy desktop</text>
+<text class="n-title" x="32" y="261">SigmaOS desktop</text>
 <text class="n-sub" x="32" y="280">Hyprland + Quickshell,</text>
-<text class="n-sub" x="32" y="297">omarchy update onward</text>
+<text class="n-sub" x="32" y="297">sigmaos update onward</text>
 </g>
 <g class="node tone-brand"><rect x="16" y="395" width="14" height="14"/></g>
 <text class="legend" x="36" y="406">signed artefact or user-facing step</text>

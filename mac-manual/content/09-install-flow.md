@@ -4,7 +4,7 @@ description: What the installer app, the Asahi engine, the image and the first b
 section: How it is built
 ---
 
-An install is three programs handing over to each other: the macOS app decides what to install and proves it is genuine, the Asahi installer engine does the disk work Apple requires, and `omarchy-mac-boot` finishes the job on the first Linux boot.
+An install is three programs handing over to each other: the macOS app decides what to install and proves it is genuine, the Asahi installer engine does the disk work Apple requires, and `sigmaos-mac-boot` finishes the job on the first Linux boot.
 
 {{diagram:install-flow}}
 
@@ -32,13 +32,13 @@ The engine bundled in the app only inspects the Mac. The engine that performs th
 
 ## The image
 
-The Mac image is built by the image builder in omarchy-mac-installer from signed packages pinned to one omarchy-mac commit: kernel, initramfs, m1n1, U-Boot, Limine, official Omarchy, the two Mac packages and the whole default package set. It is a complete Omarchy installation with no user yet. The build declares its target platform in a manifest instead of reading the build machine's hardware, and the finished image is inspected, from the initramfs and device trees to m1n1, U-Boot and Limine, before it can reach a catalog.
+The Mac image is built by the image builder in sigmaos-mac-installer from signed packages pinned to one sigmaos-mac commit: kernel, initramfs, m1n1, U-Boot, Limine, official SigmaOS, the two Mac packages and the whole default package set. It is a complete SigmaOS installation with no user yet. The build declares its target platform in a manifest instead of reading the build machine's hardware, and the finished image is inspected, from the initramfs and device trees to m1n1, U-Boot and Limine, before it can reach a catalog.
 
 Before a release, the image is installed and booted in KVM on a test Mac, once plain and once encrypted, and then cold booted on the M1 Pro and the M2 Max. The Aurora kernel cannot boot on QEMU's virtual machine, so the VM harness boots a generic SigmaOS ARM kernel with an initramfs built from the image's own hooks. VM success never stands in for the hardware run.
 
 ## First boot
 
-`omarchy-mac-boot` owns everything Apple-specific about booting. On the first boot it:
+`sigmaos-mac-boot` owns everything Apple-specific about booting. On the first boot it:
 
 - copies the Apple vendor firmware the Asahi engine extracted from macOS into the running system and the initramfs;
 - loads the Apple keyboard and trackpad drivers early, so the passphrase prompt and the greeter both have input;
@@ -46,4 +46,4 @@ Before a release, the image is installed and booted in KVM on a test Mac, once p
 - hands over to owner provisioning: your account and password, and the disk re-key;
 - leaves the remaining model-specific hardware steps for your first desktop session, which runs them without asking.
 
-Every one of those files is owned by a package, so a fix to the boot path reaches installed Macs through `omarchy update`.
+Every one of those files is owned by a package, so a fix to the boot path reaches installed Macs through `sigmaos update`.

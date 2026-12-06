@@ -33,7 +33,7 @@
 <rect x="630" y="190" width="250" height="74"/>
 <text class="n-title" x="642" y="211">Kernel + initramfs</text>
 <text class="n-sub" x="642" y="230">linux-aurora, mkinitcpio,</text>
-<text class="n-sub" x="642" y="247">omarchy-mac-boot hooks</text>
+<text class="n-sub" x="642" y="247">sigmaos-mac-boot hooks</text>
 </g>
 <g class="node">
 <rect x="20" y="190" width="580" height="57"/>

@@ -1,18 +1,18 @@
 # Test candidate sets
 
-A candidate set is the exact package set an Apple Silicon test image is built from: the packages built from one omarchy-mac commit (`omarchy`, `omarchy-settings`, `omarchy-mac`, `omarchy-mac-boot`) plus the kernel, m1n1, U-Boot and Limine hook from their test lanes. Each set has a directory here whose `manifest.json` records every package's source, version, filename and SHA-256, and the set digest (`set_sha256`, computed as in `mac-release`: the sorted `name version filename sha256` lines).
+A candidate set is the exact package set an Apple Silicon test image is built from: the packages built from one sigmaos-mac commit (`sigmaos`, `sigmaos-settings`, `sigmaos-mac`, `sigmaos-mac-boot`) plus the kernel, m1n1, U-Boot and Limine hook from their test lanes. Each set has a directory here whose `manifest.json` records every package's source, version, filename and SHA-256, and the set digest (`set_sha256`, computed as in `mac-release`: the sorted `name version filename sha256` lines).
 
 Sets are for test images only, never for installed systems. A set's files sit in a draft release of the owner's `maralcbr/omarchy-pkgs` fork, visible only to its collaborators; no pacman database or channel serves them, and no omacom repository or release holds them. The four omarchy-mac packages are built by the fork's `lab/22-candidate-set` branch (`lab/build`, pinned in `lab/candidate-set.env`); the test-lane packages are omacom/omarchy-pkgs pull request builds. Like any pull request build, those unsigned build artifacts are downloadable from the public Actions runs until they expire (30 days on the fork, 7 on omacom).
 
 ## Signing and verifying
 
-Sets are signed by the candidate test lane key, which no Omarchy keyring trusts. The owner signs a set with one command from a checkout of this branch (macOS needs Homebrew bash, jq and gpg):
+Sets are signed by the candidate test lane key, which no SigmaOS keyring trusts. The owner signs a set with one command from a checkout of this branch (macOS needs Homebrew bash, jq and gpg):
 
 ```bash
 /opt/homebrew/bin/bash tools/release/candidate-set sign tools/release/candidates/<set>/manifest.json
 ```
 
-It downloads the release's packages and checks them against the manifest, creates the key on first use in `~/.local/share/omarchy/candidate-signing` (apart from personal keyrings), writes a detached signature per package and a signed `signing.json` receipt binding the manifest and set digest, verifies the result including a tampered copy, uploads the signatures, receipt and public key to the release, and copies `signing.json` beside the manifest. Commit that receipt: its fingerprint is what consumers trust.
+It downloads the release's packages and checks them against the manifest, creates the key on first use in `~/.local/share/sigmaos/candidate-signing` (apart from personal keyrings), writes a detached signature per package and a signed `signing.json` receipt binding the manifest and set digest, verifies the result including a tampered copy, uploads the signatures, receipt and public key to the release, and copies `signing.json` beside the manifest. Commit that receipt: its fingerprint is what consumers trust.
 
 ```bash
 tools/release/candidate-set verify tools/release/candidates/<set>/manifest.json <fingerprint> [DIR]

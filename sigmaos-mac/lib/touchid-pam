@@ -5,16 +5,16 @@
 
 set -uo pipefail
 
-agreed=${OMARCHY_MAC_TOUCHID_AGREED:-/etc/omarchy-mac/touchid-on}
-pamd=${OMARCHY_MAC_PAMD:-/etc/pam.d}
-module_file=${OMARCHY_MAC_TOUCHID_PAM_MODULE:-/usr/lib/security/pam_aurora_touchid.so}
-lock=${OMARCHY_MAC_TOUCHID_PAM_LOCK:-/run/omarchy-mac/touchid-pam.lock}
-marker='# omarchy-mac: a password here re-arms Touch ID; turning Touch ID off removes this'
+agreed=${SIGMAOS_MAC_TOUCHID_AGREED:-/etc/sigmaos-mac/touchid-on}
+pamd=${SIGMAOS_MAC_PAMD:-/etc/pam.d}
+module_file=${SIGMAOS_MAC_TOUCHID_PAM_MODULE:-/usr/lib/security/pam_aurora_touchid.so}
+lock=${SIGMAOS_MAC_TOUCHID_PAM_LOCK:-/run/sigmaos-mac/touchid-pam.lock}
+marker='# sigmaos-mac: a password here re-arms Touch ID; turning Touch ID off removes this'
 module='-auth      optional                    pam_aurora_touchid.so'
 # As Linux-PAM reads them: leading blanks allowed, the type in any case.
 auth_line='^[[:space:]]*-?auth[[:space:]]'
 include_line='^[[:space:]]*auth[[:space:]]+include[[:space:]]+system-auth[[:space:]]*$'
-omarchy-hw-apple-silicon || exit 0
+sigmaos-hw-apple-silicon || exit 0
 
 if ! { mkdir -p -m 0755 "${lock%/*}" && exec {lock_fd}>>"$lock" && flock -w 30 "$lock_fd"; } 2>/dev/null; then
   echo "Touch ID's PAM lines were not updated: $lock could not be locked." >&2

@@ -4,11 +4,11 @@
 [Trigger]
 Type = Path
 Operation = Remove
-Target = usr/lib/omarchy-mac/touchid-pam
+Target = usr/lib/sigmaos-mac/touchid-pam
 Target = usr/lib/security/pam_aurora_touchid.so
 
 [Action]
 Description = Removing Touch ID's PAM lines...
 When = PreTransaction
-Exec = /usr/lib/omarchy-mac/touchid-pam --remove
+Exec = /usr/lib/sigmaos-mac/touchid-pam --remove
 AbortOnFail

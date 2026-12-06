@@ -2,9 +2,9 @@
 
 set -u
 
-manifest=${OMARCHY_OPTIONAL_PACKAGES_FILE:-/root/optional-packages.tsv}
-required_file=${OMARCHY_OPTIONAL_REQUIRED_FILE:-/root/optional-packages-aarch64-required}
-log_dir=${OMARCHY_OPTIONAL_LOG_DIR:-/root/optional-package-logs}
+manifest=${SIGMAOS_OPTIONAL_PACKAGES_FILE:-/root/optional-packages.tsv}
+required_file=${SIGMAOS_OPTIONAL_REQUIRED_FILE:-/root/optional-packages-aarch64-required}
+log_dir=${SIGMAOS_OPTIONAL_LOG_DIR:-/root/optional-package-logs}
 installed=0
 failed=0
 
@@ -16,7 +16,7 @@ done <"$manifest"
 rm -rf "$log_dir"
 mkdir -p "$log_dir"
 
-bash /root/omarchy-vm-alarm-snapshot || exit 1
+bash /root/sigmaos-vm-alarm-snapshot || exit 1
 
 while read -r id; do
   [[ $id == install.* ]] || continue

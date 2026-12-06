@@ -2,7 +2,7 @@
 #
 # The fork's own suites for bin/asahi-release, bin/asahi-runtime-release and
 # bin/mac-aurora-pin, run against the relocated tools: a copy of a fork
-# checkout (FORK_PKGS_DIR, else a shallow clone of maralcbr/omarchy-pkgs
+# checkout (FORK_PKGS_DIR, else a shallow clone of maralcbr/sigmaos-pkgs
 # asahi-quattro) whose bin/asahi-release is tools/release/fork/asahi-release
 # (the suites also read its source) and whose bin/mac-aurora-pin runs
 # tools/release/mac-aurora-pin --lane fork. Everything the suites fake stays

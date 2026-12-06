@@ -4,23 +4,23 @@
 
 set -uo pipefail
 
-say() { echo "omarchy-mac-boot-ctxr: $*" >&2; }
+say() { echo "sigmaos-mac-boot-ctxr: $*" >&2; }
 
 # With --verify, as update-verify runs it, an ESP that is not mounted exits 3, so the
 # rollback marker stays; the pacman hook runs it without and takes that as success.
 no_esp_status=0
 [[ ${1:-} != --verify ]] || no_esp_status=3
-esp=${OMARCHY_MAC_BOOT_CTXR_ESP:-}
+esp=${SIGMAOS_MAC_BOOT_CTXR_ESP:-}
 if [[ -z $esp ]]; then
-  esp=$("${OMARCHY_MAC_BOOT_CTXR_FIND_ESP:-/usr/bin/omarchy-mac-esp}" 2>/dev/null) ||
+  esp=$("${SIGMAOS_MAC_BOOT_CTXR_FIND_ESP:-/usr/bin/sigmaos-mac-esp}" 2>/dev/null) ||
     { say "no EFI system partition is mounted; boot-ctxr.bin not checked"; exit "$no_esp_status"; }
 fi
 target=$esp/m1n1/boot-ctxr.bin
 # Only a Mac installed with the confined Stage 2 has the file.
 [[ -f $target && ! -L $target ]] || exit 0
 
-update_m1n1=${OMARCHY_MAC_BOOT_CTXR_UPDATE_M1N1:-/usr/bin/update-m1n1}
-config=${OMARCHY_MAC_BOOT_CTXR_CONFIG:-/etc/default/update-m1n1}
+update_m1n1=${SIGMAOS_MAC_BOOT_CTXR_UPDATE_M1N1:-/usr/bin/update-m1n1}
+config=${SIGMAOS_MAC_BOOT_CTXR_CONFIG:-/etc/default/update-m1n1}
 max=$((16 << 20))
 # Aurora's update-m1n1 builds and trials boot-ctxr.bin itself with its bootchain.py.
 if grep -Fqs AURORA_BOOTCHAIN "$update_m1n1"; then
@@ -34,7 +34,7 @@ unset TARGET
 # What update-m1n1 takes from its configuration before the path it is given, read in a clean shell.
 if [[ -e $config ]]; then
   [[ -r $config ]] || { say "$config cannot be read; boot-ctxr.bin not refreshed"; exit 1; }
-  { IFS= read -r -d '' d; IFS= read -r -d '' configured; } < <(env -i PATH=/usr/bin:/bin OMARCHY_DTB_OVERLAYS=0 bash --noprofile --norc -c '
+  { IFS= read -r -d '' d; IFS= read -r -d '' configured; } < <(env -i PATH=/usr/bin:/bin SIGMAOS_DTB_OVERLAYS=0 bash --noprofile --norc -c '
     unset M1N1_UPDATE_DISABLED TARGET
     . "$1" >/dev/null 2>&1
     printf "%s\0%s\0" "${M1N1_UPDATE_DISABLED-}" "${TARGET-}"

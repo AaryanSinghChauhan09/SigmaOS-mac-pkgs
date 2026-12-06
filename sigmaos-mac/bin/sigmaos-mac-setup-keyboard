@@ -1,38 +1,38 @@
 #!/bin/bash
-# omarchy:summary=Hand the Apple keyboard function-key mode to the kernel default
-# omarchy:args=<1|2|3>
-# omarchy:hidden=true
+# sigmaos:summary=Hand the Apple keyboard function-key mode to the kernel default
+# sigmaos:args=<1|2|3>
+# sigmaos:hidden=true
 # The keyboard migration runs this on an upgraded Mac, naming the fnmode of the
-# hid_apple.conf line Omarchy generated there. A fixture root lets unprivileged
+# hid_apple.conf line SigmaOS generated there. A fixture root lets unprivileged
 # tests stage a system; root always acts on the live one.
 set -euo pipefail
 generated=${1:-}
 if [[ $# -ne 1 || $generated != [123] ]]; then
-  echo "Usage: omarchy-mac-setup-keyboard 1|2|3" >&2
+  echo "Usage: sigmaos-mac-setup-keyboard 1|2|3" >&2
   exit 2
 fi
 root=
-(( EUID == 0 )) || root=${OMARCHY_MAC_FIXTURE_ROOT:-}
-omarchy-hw-apple-silicon || exit 0
+(( EUID == 0 )) || root=${SIGMAOS_MAC_FIXTURE_ROOT:-}
+sigmaos-hw-apple-silicon || exit 0
 
 conf="$root/etc/modprobe.d/hid_apple.conf"
-configured="$root/var/lib/omarchy-mac/keyboard-configured"
-pending="$root/var/lib/omarchy-mac/keyboard-rebuild-pending"
+configured="$root/var/lib/sigmaos-mac/keyboard-configured"
+pending="$root/var/lib/sigmaos-mac/keyboard-rebuild-pending"
 # A fork keyboard migration that still owes its rebuild had already replaced
 # the stock line with its own: fnmode=1 (quattro-upstream) or 3 (mx-mac).
-quattro_pending="$root/var/lib/omarchy/migrations/1789132067-initramfs-pending"
-mx_pending="$root/var/lib/omarchy/migrations/1790305681-boot-image-pending"
+quattro_pending="$root/var/lib/sigmaos/migrations/1789132067-initramfs-pending"
+mx_pending="$root/var/lib/sigmaos/migrations/1790305681-boot-image-pending"
 [[ ! -f $quattro_pending ]] || generated=1
 [[ ! -f $mx_pending ]] || generated=3
 
 # The first run decides, so a later one (another user's migration) never
-# retires a line the owner wrote since. A line Omarchy did not generate here is
+# retires a line the owner wrote since. A line SigmaOS did not generate here is
 # the owner's and stays. The rebuild is recorded before the file moves, so an
 # interrupted run still owes it.
 if [[ ! -f $configured ]]; then
   if [[ -f $conf && ! -L $conf && $(<"$conf") =~ ^options\ hid_apple\ fnmode=$generated$ ]]; then
     install -Dm644 /dev/null "$pending"
-    mv -f -- "$conf" "$conf.omarchy-mac-retired"
+    mv -f -- "$conf" "$conf.sigmaos-mac-retired"
   elif [[ -e $conf || -L $conf ]]; then
     echo "Keeping the keyboard mode set in /etc/modprobe.d/hid_apple.conf"
   fi
@@ -47,8 +47,8 @@ fi
 # otherwise. The marker clears only after the keyboard switched too, so a
 # failed or interrupted run retries both.
 echo "Rebuilding the boot image so the keyboard mode survives a reboot"
-if command -v omarchy-mac-limine-active >/dev/null && omarchy-mac-limine-active; then
-  omarchy-mac-boot-update
+if command -v sigmaos-mac-limine-active >/dev/null && sigmaos-mac-limine-active; then
+  sigmaos-mac-boot-update
 else
   mkinitcpio -P
 fi

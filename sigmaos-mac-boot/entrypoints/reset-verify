@@ -1,6 +1,6 @@
 #!/bin/bash -p
 
-# omarchy-lifecycle-dispatch reset-verify <factory-root>. Read-only. Succeeds
+# sigmaos-lifecycle-dispatch reset-verify <factory-root>. Read-only. Succeeds
 # only when the boot files reset-prepare rebuilt boot the factory root: its
 # kernel is the one in /boot, the initramfs loads the keyboard firmware before
 # the password prompt, the command line unlocks an encrypted root, and the
@@ -14,8 +14,8 @@ MAC_BOOT_ROOT=""
 if (( EUID == 0 )); then
   export PATH=/usr/local/sbin:/usr/local/bin:/usr/bin
 else
-  MAC_BOOT_ROOT=${OMARCHY_MAC_BOOT_ROOT:-}
+  MAC_BOOT_ROOT=${SIGMAOS_MAC_BOOT_ROOT:-}
 fi
-source "$MAC_BOOT_ROOT/usr/lib/omarchy-mac/boot/provision.sh"
-source "$MAC_BOOT_ROOT/usr/lib/omarchy-mac/boot/factory-reset.sh"
+source "$MAC_BOOT_ROOT/usr/lib/sigmaos-mac/boot/provision.sh"
+source "$MAC_BOOT_ROOT/usr/lib/sigmaos-mac/boot/factory-reset.sh"
 reset_verify "$@"

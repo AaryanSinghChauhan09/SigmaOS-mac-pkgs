@@ -3,24 +3,24 @@
 # and, on the Neo and the 16-inch M4 Pro, its sensor root key if missing, records
 # the agreement so the driver loads at every boot, and loads it now.
 
-tree=${OMARCHY_MAC_TOUCHID_TREE:-/proc/device-tree}
-firmware=${OMARCHY_MAC_TOUCHID_FIRMWARE:-/usr/lib/firmware}
-extractors=${OMARCHY_MAC_TOUCHID_EXTRACTORS:-/usr/lib/linux-aurora}
-agreed=${OMARCHY_MAC_TOUCHID_AGREED:-/etc/omarchy-mac/touchid-on}
-options=${OMARCHY_MAC_TOUCHID_OPTIONS:-/etc/modprobe.d/omarchy-mac-touchid.conf}
-module=${OMARCHY_MAC_TOUCHID_MODULE:-/sys/module/apple_sep}
-status_file=${OMARCHY_MAC_TOUCHID_STATUS:-/run/omarchy-mac/touchid}
+tree=${SIGMAOS_MAC_TOUCHID_TREE:-/proc/device-tree}
+firmware=${SIGMAOS_MAC_TOUCHID_FIRMWARE:-/usr/lib/firmware}
+extractors=${SIGMAOS_MAC_TOUCHID_EXTRACTORS:-/usr/lib/linux-aurora}
+agreed=${SIGMAOS_MAC_TOUCHID_AGREED:-/etc/sigmaos-mac/touchid-on}
+options=${SIGMAOS_MAC_TOUCHID_OPTIONS:-/etc/modprobe.d/sigmaos-mac-touchid.conf}
+module=${SIGMAOS_MAC_TOUCHID_MODULE:-/sys/module/apple_sep}
+status_file=${SIGMAOS_MAC_TOUCHID_STATUS:-/run/sigmaos-mac/touchid}
 # Set once this script has loaded the driver this boot, so a retry after a
 # failure doesn't take that driver for one loaded without the options.
 loaded=${status_file%/*}/touchid-loaded
-helpers=${OMARCHY_MAC_TOUCHID_HELPERS:-/usr/lib/omarchy-mac}
-node_path=${OMARCHY_MAC_TOUCHID_NODE:-/dev/sep-bio}
-keybag=${OMARCHY_MAC_TOUCHID_KEYBAG:-/var/lib/aurora-sep-keybag.bin}
-esp=${OMARCHY_MAC_TOUCHID_ESP:-/boot/efi}
-container=${OMARCHY_MAC_TOUCHID_CONTAINER:-/dev/disk/by-partlabel/iBootSystemContainer}
-python=${OMARCHY_MAC_TOUCHID_PYTHON:-python3}
-lock_wait=${OMARCHY_MAC_TOUCHID_LOCK_WAIT:-300}
-omarchy-hw-apple-silicon || exit 0
+helpers=${SIGMAOS_MAC_TOUCHID_HELPERS:-/usr/lib/sigmaos-mac}
+node_path=${SIGMAOS_MAC_TOUCHID_NODE:-/dev/sep-bio}
+keybag=${SIGMAOS_MAC_TOUCHID_KEYBAG:-/var/lib/aurora-sep-keybag.bin}
+esp=${SIGMAOS_MAC_TOUCHID_ESP:-/boot/efi}
+container=${SIGMAOS_MAC_TOUCHID_CONTAINER:-/dev/disk/by-partlabel/iBootSystemContainer}
+python=${SIGMAOS_MAC_TOUCHID_PYTHON:-python3}
+lock_wait=${SIGMAOS_MAC_TOUCHID_LOCK_WAIT:-300}
+sigmaos-hw-apple-silicon || exit 0
 
 # Once this run records the agreement, a failure takes it back, so a Touch ID
 # that never came up doesn't load at every boot and is offered again after a
@@ -151,11 +151,11 @@ if [[ -n $chip ]] && ! root_key_installed; then
     --container "$container" -o "$firmware/updates/$root_key" || fail "this Mac's sensor key could not be read"
 fi
 
-# The record is the agreement: omarchy-mac-touchid-load.service loads the
+# The record is the agreement: sigmaos-mac-touchid-load.service loads the
 # driver at every boot while it exists, and disable-fingerprint removes it.
 [[ -e $agreed ]] || recorded=1
 { mkdir -p -m 0755 "${agreed%/*}" &&
-  printf '%s\n' "# The owner turned on Touch ID; omarchy-mac's disable-fingerprint removes this." >"$agreed" &&
+  printf '%s\n' "# The owner turned on Touch ID; sigmaos-mac's disable-fingerprint removes this." >"$agreed" &&
   chmod 0644 "$agreed"; } || fail "the owner's agreement could not be recorded in $agreed"
 # The driver's options say so too. Today's kernels write by default, so this
 # changes nothing yet; a kernel that loads apple_sep read-only by default
@@ -176,7 +176,7 @@ fi
 # A write that fails partway never replaces the options, since a file without
 # them would load a read-only driver at every boot.
 { mkdir -p -m 0755 "${options%/*}" &&
-  printf '%s\n' "# The owner turned on Touch ID; omarchy-mac's disable-fingerprint removes this." \
+  printf '%s\n' "# The owner turned on Touch ID; sigmaos-mac's disable-fingerprint removes this." \
     "options apple_sep $driver_options" >"$options.new" &&
   chmod 0644 "$options.new" && mv -fT "$options.new" "$options"; } ||
   { rm -f "$options.new" 2>/dev/null; fail "the driver's options could not be written to $options"; }
@@ -193,7 +193,7 @@ for ((attempt = 0; attempt < 200; attempt++)); do
   fi
   sleep 0.1
 done
-systemctl start omarchy-mac-touchid-activate.service 2>/dev/null
+systemctl start sigmaos-mac-touchid-activate.service 2>/dev/null
 if [[ $(cat "$status_file" 2>/dev/null) == "ready" ]]; then
   # An fprintd that started without the reader found none and kept no
   # allowance for its node, so it starts again with both.
@@ -222,4 +222,4 @@ if [[ -n $missing ]]; then
   fail "the Secure Enclave driver loaded but $missing never appeared; see journalctl -k for apple_sep. The driver stays loaded until this Mac restarts; restart before trying again"
 fi
 [[ -n $reason && $reason != "available" ]] || reason="the activation recorded nothing"
-fail "it did not become ready ($reason); see journalctl -u omarchy-mac-touchid-activate. The driver stays loaded until this Mac restarts; restart before trying again"
+fail "it did not become ready ($reason); see journalctl -u sigmaos-mac-touchid-activate. The driver stays loaded until this Mac restarts; restart before trying again"

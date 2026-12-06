@@ -3,9 +3,9 @@
 Status: static structure verified; physical boot, installation, and release
 unverified
 
-This directory belongs to the active `omarchy-mx-mac` project. It records the
+This directory belongs to the active `sigmaos-mx-mac` project. It records the
 first validation-only Apple Silicon ISO produced from the accepted
-`omarchy-iso` ARM64 base. The historical `omarchy-mac` fork was not a source,
+`sigmaos-iso` ARM64 base. The historical `sigmaos-mac` fork was not a source,
 synchronization target, or release authority.
 
 ## Bound identities
@@ -22,7 +22,7 @@ synchronization target, or release authority.
 - build image digest:
   `sha256:1245992a2b371b5aeeede7dae44937ab29dc446e9e77abe263b99b02e5c1813d`
 - embedded `SOURCE_DATE_EPOCH`: `1787832096` (`2026-08-27T12:01:36Z`)
-- ISO: `omarchy-2026.08.27-aarch64.iso`
+- ISO: `sigmaos-2026.08.27-aarch64.iso`
 - ISO size: 3,414,587,392 bytes
 - ISO SHA-256:
   `9885cf7df10b251e51b74ac4621a131d966bb1ac7c69bb062b16dedf5042ebda`

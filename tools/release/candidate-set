@@ -11,8 +11,8 @@
 #
 # sign checks every package against the manifest, then signs it with the test
 # lane key in $CANDIDATE_SIGNING_GNUPGHOME (default
-# ${XDG_DATA_HOME:-~/.local/share}/omarchy/candidate-signing), creating that
-# key on first use: an ed25519 signing key without a passphrase that no Omarchy
+# ${XDG_DATA_HOME:-~/.local/share}/sigmaos/candidate-signing), creating that
+# key on first use: an ed25519 signing key without a passphrase that no SigmaOS
 # keyring trusts, kept apart from personal keyrings. It writes a detached .sig
 # per package, a signing.json receipt binding the manifest and set digest, the
 # receipt's signature and the public key, then verifies all of it. From a
@@ -142,7 +142,7 @@ verify_dir() {
 }
 
 signing_home() {
-  local home=${CANDIDATE_SIGNING_GNUPGHOME:-${XDG_DATA_HOME:-$HOME/.local/share}/omarchy/candidate-signing} keys
+  local home=${CANDIDATE_SIGNING_GNUPGHOME:-${XDG_DATA_HOME:-$HOME/.local/share}/sigmaos/candidate-signing} keys
   if [[ ! -d $home ]]; then
     mkdir -p "$(dirname "$home")"
     mkdir -m 700 "$home"
@@ -150,7 +150,7 @@ signing_home() {
   keys=$(gpg --batch --homedir "$home" --with-colons --list-secret-keys 2>/dev/null | awk -F: '$1 == "sec"' | wc -l)
   if (( keys == 0 )); then
     gpg --batch --homedir "$home" --pinentry-mode loopback --passphrase '' \
-      --quick-gen-key "Omarchy Mac candidate test lane (not for installed systems)" ed25519 sign 1y 2>"$work/keygen.log" ||
+      --quick-gen-key "SigmaOS Mac candidate test lane (not for installed systems)" ed25519 sign 1y 2>"$work/keygen.log" ||
       { cat "$work/keygen.log" >&2; die "could not create the signing key in $home"; }
     echo "created the test lane signing key in $home" >&2
   elif (( keys > 1 )); then

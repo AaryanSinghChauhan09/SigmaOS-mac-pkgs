@@ -191,15 +191,15 @@ def repos() -> Diagram:
     ]
     W = 236
     d.nodes = [
-        Node("mac-pkg", 36, 70, "omarchy-mac", ["microphone, Wi-Fi resume,", "notch, Wi-Fi backend"], w=W),
-        Node("boot-pkg", 36, 170, "omarchy-mac-boot", ["initramfs, encryption,", "first boot, Limine"], w=W),
+        Node("mac-pkg", 36, 70, "sigmaos-mac", ["microphone, Wi-Fi resume,", "notch, Wi-Fi backend"], w=W),
+        Node("boot-pkg", 36, 170, "sigmaos-mac-boot", ["initramfs, encryption,", "first boot, Limine"], w=W),
         Node("tools", 36, 270, "Mac tooling", ["release, VM and hardware", "acceptance"], w=W),
-        Node("recipes", 332, 70, "Recipes", ["commit-pinned sources:", "omarchy, omarchy-mac,", "linux-aurora, m1n1, U-Boot"], w=W),
+        Node("recipes", 332, 70, "Recipes", ["commit-pinned sources:", "sigmaos, sigmaos-mac,", "linux-aurora, m1n1, U-Boot"], w=W),
         Node("build", 332, 190, "Signed builds", ["aarch64 only, edge first,", "rc and stable once qualified"], w=W),
         Node("repo", 332, 290, "[omarchy] for aarch64", ["pkgs.omarchy.org, signed", "with the Omarchy key"], w=W, tone="tone-blue"),
         Node("image", 628, 70, "Mac image", ["signed packages pinned", "to one commit"], w=W, tone="tone-blue"),
         Node("app", 628, 190, "Installer app", ["notarized .pkg, signed", "channel catalogs"], w=W, tone="tone-brand"),
-        Node("mac", 628, 290, "Your Mac", ["installs, first boot,", "then omarchy update"], w=W),
+        Node("mac", 628, 290, "Your Mac", ["installs, first boot,", "then sigmaos update"], w=W),
         Node("omarchy", 36, 410, "omacom/omarchy", ["the desktop: omarchy,", "omarchy-settings"], w=W, tone="tone-ext"),
         Node("upstreams", 36, 510, "Aurora and Asahi", ["aurora-silicon/linux, m1n1,", "U-Boot, installer engine"], w=W, tone="tone-ext"),
         Node("alarm", 628, 410, "Arch Linux ARM", ["core, extra, alarm and", "asahi-alarm mirrors"], w=W, tone="tone-ext"),
@@ -207,7 +207,7 @@ def repos() -> Diagram:
     d.edges = [
         Edge("mac-pkg", "recipes", src_side="right", dst_side="left"),
         Edge("boot-pkg", "recipes", src_side="right", dst_side="left"),
-        Edge("omarchy", "recipes", src_side="right", dst_side="left"),
+        Edge("sigmaos", "recipes", src_side="right", dst_side="left"),
         Edge("upstreams", "recipes", src_side="right", dst_side="left"),
         Edge("recipes", "build"),
         Edge("build", "repo"),
@@ -230,9 +230,9 @@ def install_flow() -> Diagram:
         Node("engine", 472, 40, "Pinned Asahi engine", ["APFS stub, ESP, boot", "and root partitions"], w=W),
         Node("image", 698, 40, "Image written", ["root.img, boot.img,", "m1n1, device trees"], w=W, tone="tone-blue"),
         Node("stage2", 698, 240, "recoveryOS handoff", ["the user sets the boot", "policy, one reboot"], w=W, tone="tone-ext"),
-        Node("firstboot", 472, 240, "omarchy-mac-boot", ["vendor firmware, HID,", "optional LUKS"], w=W, tone="tone-blue"),
+        Node("firstboot", 472, 240, "sigmaos-mac-boot", ["vendor firmware, HID,", "optional LUKS"], w=W, tone="tone-blue"),
         Node("provision", 246, 240, "Owner provisioning", ["user and password,", "disk re-key"], w=W),
-        Node("desktop", 20, 240, "Omarchy desktop", ["Hyprland + Quickshell,", "omarchy update onward"], w=W, tone="tone-brand"),
+        Node("desktop", 20, 240, "SigmaOS desktop", ["Hyprland + Quickshell,", "sigmaos update onward"], w=W, tone="tone-brand"),
     ]
     d.edges = [
         Edge("app", "catalog", cls="brand"),
@@ -248,13 +248,13 @@ def install_flow() -> Diagram:
 
 
 def boot_chain() -> Diagram:
-    d = Diagram("boot-chain", 900, 330, "Boot chain from Apple firmware to the Omarchy root file system")
+    d = Diagram("boot-chain", 900, 330, "Boot chain from Apple firmware to the SigmaOS root file system")
     d.nodes = [
         Node("iboot", 20, 40, "iBoot", ["Apple firmware,", "boot policy"], w=150, tone="tone-ext"),
         Node("m1n1", 200, 40, "m1n1", ["stage 1 + 2,", "m1n1-aurora"], w=150, tone="tone-blue"),
         Node("uboot", 380, 40, "U-Boot", ["the UEFI on Apple", "Silicon, uboot-asahi"], w=220, tone="tone-blue"),
         Node("loader", 630, 40, "Limine", ["on the ESP, one entry", "per kernel and snapshot"], w=250, tone="tone-blue"),
-        Node("kernel", 630, 190, "Kernel + initramfs", ["linux-aurora, mkinitcpio,", "omarchy-mac-boot hooks"], w=250, tone="tone-blue"),
+        Node("kernel", 630, 190, "Kernel + initramfs", ["linux-aurora, mkinitcpio,", "sigmaos-mac-boot hooks"], w=250, tone="tone-blue"),
         Node("root", 20, 190, "btrfs root", ["@ subvolume, snapper snapshots, optional LUKS (sd-encrypt)"], w=580),
     ]
     d.edges = [
@@ -282,8 +282,8 @@ def trust_chain() -> Diagram:
         Node("root", 476, 170, "Trust root in the app bundle", ["catalog signature, and a sequence", "that may not go backwards"], w=W),
         Node("hash", 36, 290, "Per-file SHA-256 in the catalog", ["image parts, engine overlay"], w=W, tone="tone-blue"),
         Node("dl", 476, 290, "The installer app", ["hashes every file it downloads,", "reuses a cached file only on a match"], w=W),
-        Node("pac", 36, 390, "Omarchy package signing key", ["every package in [omarchy],", "the Mac packages included"], w=W, tone="tone-blue"),
-        Node("pm", 476, 390, "pacman and omarchy-keyring", ["SigLevel Required: refuses", "an unsigned package"], w=W),
+        Node("pac", 36, 390, "SigmaOS package signing key", ["every package in [sigmaos],", "the Mac packages included"], w=W, tone="tone-blue"),
+        Node("pm", 476, 390, "pacman and sigmaos-keyring", ["SigLevel Required: refuses", "an unsigned package"], w=W),
     ]
     d.edges = [
         Edge("apple", "gk", "", "right", "left", cls="brand"),

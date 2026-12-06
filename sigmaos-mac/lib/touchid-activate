@@ -3,11 +3,11 @@
 # file fingerprint-readers names whether it can enrol and match: "ready" only
 # when all four of the driver's attributes say so, otherwise the reason.
 
-node=${OMARCHY_MAC_TOUCHID_NODE:-/dev/sep-bio}
-driver=${OMARCHY_MAC_TOUCHID_DRIVER:-/sys/bus/platform/drivers/apple_sep}
-status_file=${OMARCHY_MAC_TOUCHID_STATUS:-/run/omarchy-mac/touchid}
-attempts=${OMARCHY_MAC_TOUCHID_ATTEMPTS:-90}
-omarchy-hw-apple-silicon || exit 0
+node=${SIGMAOS_MAC_TOUCHID_NODE:-/dev/sep-bio}
+driver=${SIGMAOS_MAC_TOUCHID_DRIVER:-/sys/bus/platform/drivers/apple_sep}
+status_file=${SIGMAOS_MAC_TOUCHID_STATUS:-/run/sigmaos-mac/touchid}
+attempts=${SIGMAOS_MAC_TOUCHID_ATTEMPTS:-90}
+sigmaos-hw-apple-silicon || exit 0
 
 attribute() {
   local file

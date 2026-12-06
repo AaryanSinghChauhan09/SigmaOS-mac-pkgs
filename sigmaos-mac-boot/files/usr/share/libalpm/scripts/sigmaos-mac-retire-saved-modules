@@ -1,5 +1,5 @@
 #!/bin/bash
-# 11-omarchy-mac-saved-modules.hook, right after kernel-modules-hook's
+# 11-sigmaos-mac-saved-modules.hook, right after kernel-modules-hook's
 # 10-linux-modules-post.hook. That hook puts the running kernel's modules back
 # in /usr/lib/modules, owned by no package, until linux-modules-cleanup moves
 # them to /usr/lib/modules/.old at the next boot. After a downgrade (a channel
@@ -19,8 +19,8 @@ modules=/usr/lib/modules
 # hooks always are, the live system decides.
 root=""
 pacman_args=()
-if (( EUID != 0 )) && [[ -n ${OMARCHY_SAVED_MODULES_ROOT:-} ]]; then
-  root=${OMARCHY_SAVED_MODULES_ROOT%/}
+if (( EUID != 0 )) && [[ -n ${SIGMAOS_SAVED_MODULES_ROOT:-} ]]; then
+  root=${SIGMAOS_SAVED_MODULES_ROOT%/}
   pacman_args=(--root "$root" --dbpath "$root/var/lib/pacman/")
 fi
 

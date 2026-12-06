@@ -13,7 +13,7 @@
 | The macOS app, the Linux image or anything that runs once to install | [omacom/omarchy-mac-installer](https://github.com/omacom/omarchy-mac-installer) |
 | A hardware test report | [omarchy-m-testing.org](https://omarchy-m-testing.org) |
 
-The line people most often get wrong is between `omarchy-mac-boot` and the installer. If it is on an installed Mac and runs again when the Mac updates, it belongs in `omarchy-mac-boot`. If it runs once to produce the system, it belongs in the installer.
+The line people most often get wrong is between `sigmaos-mac-boot` and the installer. If it is on an installed Mac and runs again when the Mac updates, it belongs in `sigmaos-mac-boot`. If it runs once to produce the system, it belongs in the installer.
 
 ## Package or upstream?
 
@@ -21,31 +21,31 @@ Omarchy keeps no Mac code of its own. It knows which platform it runs on and giv
 
 **Upstream, in omacom/omarchy:**
 
-- Platform detection: `omarchy-hw-platform`, which names an Apple Silicon Mac `aarch64-apple`, and the `omarchy-hw-aarch64-apple` predicate. The packages here call it by its old name, `omarchy-hw-apple-silicon`, which every runtime they support ships.
-- The places a platform plugs in: the lifecycle dispatch operations (`setup-boot`, `setup-system`, `setup-user`, provisioning, reset, `update-verify`, `update-takeover`, the app install hooks), the platform root `/usr/share/omarchy-platform` and what Omarchy reads from it, the mkinitcpio HOOKS baseline, and the pacman platform guard.
-- The default package lists, the Apple Silicon one included: adding or dropping a package every Mac gets by default is an upstream change to `install/omarchy-aarch64-apple.packages`.
-- Skipping a PC or Intel Mac quirk that misfires on Apple Silicon, behind `omarchy-hw-aarch64-apple`.
+- Platform detection: `sigmaos-hw-platform`, which names an Apple Silicon Mac `aarch64-apple`, and the `sigmaos-hw-aarch64-apple` predicate. The packages here call it by its old name, `sigmaos-hw-apple-silicon`, which every runtime they support ships.
+- The places a platform plugs in: the lifecycle dispatch operations (`setup-boot`, `setup-system`, `setup-user`, provisioning, reset, `update-verify`, `update-takeover`, the app install hooks), the platform root `/usr/share/sigmaos-platform` and what SigmaOS reads from it, the mkinitcpio HOOKS baseline, and the pacman platform guard.
+- The default package lists, the Apple Silicon one included: adding or dropping a package every Mac gets by default is an upstream change to `install/sigmaos-aarch64-apple.packages`.
+- Skipping a PC or Intel Mac quirk that misfires on Apple Silicon, behind `sigmaos-hw-aarch64-apple`.
 - Fixes found during Mac work that help every machine, such as the battery, LUKS and keyboard-layout fixes in [#14431](https://github.com/omacom/omarchy/pull/14431), which superseded #13362.
 
 **Here, in the packages:**
 
-- `omarchy-mac`: the files in the platform root (key names, the notch cutouts, display and audio hints, keyrings), the Mac's services (the Wi-Fi backend and resume recovery, microphone mapping, speaker safety), its setup and app hooks, battery charge limits, and the hardware video decode default.
-- `omarchy-mac-boot`: the Mac's lifecycle entrypoints and boot chain: the initramfs drop-ins and vendor firmware, in-place encryption, first boot, Limine and U-Boot, update verification, update takeover, factory reset and snapshot restore checks. Moving an existing Mac onto these packages is a standalone migration, not part of either package.
+- `sigmaos-mac`: the files in the platform root (key names, the notch cutouts, display and audio hints, keyrings), the Mac's services (the Wi-Fi backend and resume recovery, microphone mapping, speaker safety), its setup and app hooks, battery charge limits, and the hardware video decode default.
+- `sigmaos-mac-boot`: the Mac's lifecycle entrypoints and boot chain: the initramfs drop-ins and vendor firmware, in-place encryption, first boot, Limine and U-Boot, update verification, update takeover, factory reset and snapshot restore checks. Moving an existing Mac onto these packages is a standalone migration, not part of either package.
 
 **Some examples:**
 
 | Change | Where |
 | --- | --- |
-| The built-in keyboard lacks a key Omarchy binds | `omarchy-mac`, as a udev hwdb remap for the built-in keyboard only |
+| The built-in keyboard lacks a key SigmaOS binds | `sigmaos-mac`, as a udev hwdb remap for the built-in keyboard only |
 | A bind or gesture behaves wrongly | Upstream, the same on every machine (the Apple SMC lid switch is the one Apple bind core keeps) |
-| Wi-Fi drops after resume on one Broadcom chip | `omarchy-mac` |
+| Wi-Fi drops after resume on one Broadcom chip | `sigmaos-mac` |
 | A new default package for every Mac | Upstream, in the Apple Silicon package list |
-| A PC-only quirk also fires on Macs | Upstream, skipped behind `omarchy-hw-aarch64-apple` |
+| A PC-only quirk also fires on Macs | Upstream, skipped behind `sigmaos-hw-aarch64-apple` |
 | Encrypted first boot fails on every machine, Macs included | Upstream |
-| The Mac's boot chain needs checking after an update | `omarchy-mac-boot`, in its `update-verify` entrypoint |
-| The Mac needs to act at a moment Omarchy has no hook for | Both: see below |
+| The Mac's boot chain needs checking after an update | `sigmaos-mac-boot`, in its `update-verify` entrypoint |
+| The Mac needs to act at a moment SigmaOS has no hook for | Both: see below |
 
-**A change that needs both.** First propose the new plug-in point upstream, doing nothing on a platform that doesn't implement it. Then implement it in the package here, with an integration test in `test/integration/` that runs the package against the runtime. Ship the package with or before the Omarchy that uses the new point. If you change one of `omarchy-mac-boot`'s mkinitcpio drop-ins, also update the copies upstream keeps as test fixtures; CI warns when they drift.
+**A change that needs both.** First propose the new plug-in point upstream, doing nothing on a platform that doesn't implement it. Then implement it in the package here, with an integration test in `test/integration/` that runs the package against the runtime. Ship the package with or before the SigmaOS that uses the new point. If you change one of `sigmaos-mac-boot`'s mkinitcpio drop-ins, also update the copies upstream keeps as test fixtures; CI warns when they drift.
 
 ## Pull requests
 
@@ -61,7 +61,7 @@ Bugs go to [the issue tracker](https://github.com/omacom/omarchy-mac-pkgs/issues
 
 ## Releases
 
-- `omarchy-mac` uses semver in its `version` file. Pull requests don't change it: a release bumps it in a pull request of its own, from a branch named `release/omarchy-mac-<the new version>` that changes nothing else, and CI fails any other pull request that touches the file.
-- `omarchy-mac-boot` is versioned by the UTC date of the commit its recipe pins; there is nothing to bump.
-- A release is tagged per package, `omarchy-mac-v1.2.3` or `omarchy-mac-boot-v20261010`, and tags are never moved.
+- `sigmaos-mac` uses semver in its `version` file. Pull requests don't change it: a release bumps it in a pull request of its own, from a branch named `release/sigmaos-mac-<the new version>` that changes nothing else, and CI fails any other pull request that touches the file.
+- `sigmaos-mac-boot` is versioned by the UTC date of the commit its recipe pins; there is nothing to bump.
+- A release is tagged per package, `sigmaos-mac-v1.2.3` or `sigmaos-mac-boot-v20261010`, and tags are never moved.
 - Recipes in omacom/omarchy-pkgs pin full commit SHAs. `tools/release/mac-release` opens the pull request that moves them.

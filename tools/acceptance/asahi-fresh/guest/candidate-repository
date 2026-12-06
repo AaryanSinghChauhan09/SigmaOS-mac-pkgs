@@ -2,13 +2,13 @@
 
 set -euo pipefail
 
-tag=${OMARCHY_VM_CANDIDATE_TAG:?Missing exact candidate tag}
-descriptor_sha256=${OMARCHY_VM_CANDIDATE_SHA256:?Missing exact candidate descriptor checksum}
-signing_fingerprint=${OMARCHY_VM_CANDIDATE_FINGERPRINT:?Missing exact candidate signing fingerprint}
-package_count=${OMARCHY_VM_CANDIDATE_PACKAGE_COUNT:?Missing exact candidate package count}
-key_file=/root/omarchy-arm-repository.asc
+tag=${SIGMAOS_VM_CANDIDATE_TAG:?Missing exact candidate tag}
+descriptor_sha256=${SIGMAOS_VM_CANDIDATE_SHA256:?Missing exact candidate descriptor checksum}
+signing_fingerprint=${SIGMAOS_VM_CANDIDATE_FINGERPRINT:?Missing exact candidate signing fingerprint}
+package_count=${SIGMAOS_VM_CANDIDATE_PACKAGE_COUNT:?Missing exact candidate package count}
+key_file=/root/sigmaos-arm-repository.asc
 repository_url="https://github.com/maralcbr/omarchy-pkgs/releases/download/$tag"
-work=/root/omarchy-package-candidate
+work=/root/sigmaos-package-candidate
 
 [[ $tag =~ ^asahi-packages-candidate-[0-9a-f]{40}$ ]]
 [[ $descriptor_sha256 =~ ^[0-9a-fA-F]{64}$ ]]
@@ -45,15 +45,15 @@ pacman-key --add "$key_file"
 pacman-key --lsign-key "$primary_fingerprint"
 
 awk '
-  /^\[omarchy\]$/ { skip=1; next }
+  /^\[sigmaos\]$/ { skip=1; next }
   skip && /^\[[^]]+\]$/ { skip=0 }
   !skip { print }
-' /etc/pacman.conf >"$work/pacman.conf.without-omarchy"
+' /etc/pacman.conf >"$work/pacman.conf.without-sigmaos"
 {
-  printf '%s\n' '[omarchy]'
+  printf '%s\n' '[sigmaos]'
   printf '%s\n' 'SigLevel = Required DatabaseOptional'
   printf 'Server = %s\n\n' "$repository_url"
-  cat "$work/pacman.conf.without-omarchy"
+  cat "$work/pacman.conf.without-sigmaos"
 } >"$work/pacman.conf"
 install -m 0644 "$work/pacman.conf" /etc/pacman.conf
 
@@ -80,7 +80,7 @@ while IFS='|' read -r _ package version _ _ _ _ _; do
 done < <(sed -n 's/^package=//p' "$work/CANDIDATE")
 
 # Pacman succeeds even when its initramfs hook fails; build every preset before anything repairs it.
-vendorfw_dropin=/etc/mkinitcpio.conf.d/90-omarchy-asahi.conf
+vendorfw_dropin=/etc/mkinitcpio.conf.d/90-sigmaos-asahi.conf
 presets=(/etc/mkinitcpio.d/*.preset)
 [[ -f ${presets[0]} ]] || { echo "No mkinitcpio preset to build" >&2; exit 1; }
 for preset_file in "${presets[@]}"; do
@@ -95,8 +95,8 @@ for preset_file in "${presets[@]}"; do
     [[ -s $image ]] || { echo "mkinitcpio preset $preset did not write $image" >&2; exit 1; }
     [[ -f $vendorfw_dropin ]] || continue
     lsinitcpio "$image" >"$work/initramfs-contents"
-    for entry in usr/lib/omarchy/initcpio/omarchy-vendorfw.sh usr/lib/systemd/system/omarchy-vendorfw.service \
-      usr/lib/systemd/system/initrd.target.wants/omarchy-vendorfw.service; do
+    for entry in usr/lib/sigmaos/initcpio/sigmaos-vendorfw.sh usr/lib/systemd/system/sigmaos-vendorfw.service \
+      usr/lib/systemd/system/initrd.target.wants/sigmaos-vendorfw.service; do
       grep -Fxq "$entry" "$work/initramfs-contents" || { echo "$image lacks $entry" >&2; exit 1; }
     done
   done
@@ -109,8 +109,8 @@ done
 # mkinitcpio post hooks run on a direct build too; the VM's own boot files must survive them.
 sha256sum --check --status "$work/protected-boot.before" || { echo "Building the presets changed the VM's protected boot files" >&2; exit 1; }
 
-install -Dm644 "$work/CANDIDATE" /var/lib/omarchy/vm-package-candidate
-printf '%s\n' "$descriptor_sha256" | install -Dm644 /dev/stdin /var/lib/omarchy/vm-package-candidate.sha256
-printf '%s\n' "$primary_fingerprint" | install -Dm644 /dev/stdin /var/lib/omarchy/vm-package-candidate-primary-fingerprint
-printf '%s\n' "$package_count" | install -Dm644 /dev/stdin /var/lib/omarchy/vm-package-candidate-package-count
+install -Dm644 "$work/CANDIDATE" /var/lib/sigmaos/vm-package-candidate
+printf '%s\n' "$descriptor_sha256" | install -Dm644 /dev/stdin /var/lib/sigmaos/vm-package-candidate.sha256
+printf '%s\n' "$primary_fingerprint" | install -Dm644 /dev/stdin /var/lib/sigmaos/vm-package-candidate-primary-fingerprint
+printf '%s\n' "$package_count" | install -Dm644 /dev/stdin /var/lib/sigmaos/vm-package-candidate-package-count
 echo "Installed exact signed package candidate $tag"

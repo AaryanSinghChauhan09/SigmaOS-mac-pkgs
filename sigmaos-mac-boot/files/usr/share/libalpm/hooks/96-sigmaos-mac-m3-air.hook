@@ -5,10 +5,10 @@
 Type = Package
 Operation = Install
 Operation = Upgrade
-Target = omarchy-mac-boot
+Target = sigmaos-mac-boot
 Target = m1n1-aurora
 
 [Action]
 Description = Checking the M3 Air display and GPU switches in m1n1.conf...
 When = PostTransaction
-Exec = /usr/share/libalpm/scripts/omarchy-mac-m3-air
+Exec = /usr/share/libalpm/scripts/sigmaos-mac-m3-air

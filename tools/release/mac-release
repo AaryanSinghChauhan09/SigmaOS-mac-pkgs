@@ -3,16 +3,16 @@
 # Release Mac packages through omacom/omarchy-pkgs, or run the fork lane.
 #
 #   mac-release [--dry-run] [--to rc|stable] [--package NAME]...
-#               [--vm-evidence FILE] [--hardware-evidence FILE] [OMARCHY_MAC_COMMIT]
-#   mac-release --lane fork [fork options] OMARCHY_MX_MAC_COMMIT
+#               [--vm-evidence FILE] [--hardware-evidence FILE] [SIGMAOS_MAC_COMMIT]
+#   mac-release --lane fork [fork options] SIGMAOS_MX_MAC_COMMIT
 #
 # The omacom lane (the default) orchestrates; omacom/omarchy-pkgs publishes
 # and promotes with its own interfaces. Each run reads where things stand and
 # takes the next step, then stops:
 #
 #   1. pin: with a commit of omacom/omarchy-mac-pkgs main, open a pull
-#      request moving _commit of the recipes built from it (omarchy-mac,
-#      omarchy-mac-boot), with their pkgver, pkgrel and git source
+#      request moving _commit of the recipes built from it (sigmaos-mac,
+#      sigmaos-mac-boot), with their pkgver, pkgrel and git source
 #      checksum. Merging it is the owner's; CI's publish.yml then
 #      signs and publishes the build to edge with bin/publish-artifact
 #   2. wait until the source channel (edge for --to rc, rc for --to stable)
@@ -22,7 +22,7 @@
 #   4. widen: a pull request adding the target to the channels of the
 #      packages that are not members yet
 #   5. advance: bin/repo advance --from <source> --to <target> --arch aarch64
-#      --package <set> on the build host (OMARCHY_REPO_HOST), after the
+#      --package <set> on the build host (SIGMAOS_REPO_HOST), after the
 #      source channel still holds the qualified set and the host's dry run of
 #      the same advance lists exactly its files; then check the target serves
 #      the set and no x86_64 database moved
@@ -31,7 +31,7 @@
 # prints the plan and changes nothing. There is no state to resume: running
 # the same command again continues from what it finds. Settings come from
 # KEY=value lines in $MAC_RELEASE_CONFIG (else $ASAHI_RELEASE_CONFIG, else
-# ${XDG_CONFIG_HOME:-~/.config}/omarchy/mac-release.conf) or the environment:
+# ${XDG_CONFIG_HOME:-~/.config}/sigmaos/mac-release.conf) or the environment:
 # MAC_RELEASE_AUTHOR_NAME and MAC_RELEASE_AUTHOR_EMAIL (the fork lane's
 # ASAHI_RELEASE_* keys are read too). See tools/release/README.md.
 
@@ -65,9 +65,9 @@ esac
 source_repo=${MAC_RELEASE_SOURCE_REPO:-omacom/omarchy-mac-pkgs}
 source_git=${MAC_RELEASE_SOURCE_GIT:-https://github.com/$source_repo.git}
 source_branch=${MAC_RELEASE_SOURCE_BRANCH:-main}
-config_file=${MAC_RELEASE_CONFIG:-${ASAHI_RELEASE_CONFIG:-${XDG_CONFIG_HOME:-$HOME/.config}/omarchy/mac-release.conf}}
-read -r -a source_packages <<<"${MAC_RELEASE_SOURCE_PACKAGES:-omarchy-mac omarchy-mac-boot}"
-default_packages=(omarchy-mac omarchy-mac-boot linux-aurora m1n1-aurora uboot-asahi)
+config_file=${MAC_RELEASE_CONFIG:-${ASAHI_RELEASE_CONFIG:-${XDG_CONFIG_HOME:-$HOME/.config}/sigmaos/mac-release.conf}}
+read -r -a source_packages <<<"${MAC_RELEASE_SOURCE_PACKAGES:-sigmaos-mac sigmaos-mac-boot}"
+default_packages=(sigmaos-mac sigmaos-mac-boot linux-aurora m1n1-aurora uboot-asahi)
 
 usage() {
   awk 'NR > 1 && /^#/ { sub(/^# ?/, ""); print; next } NR > 1 { exit }' "$0" >&2
@@ -86,7 +86,7 @@ source "$ROOT/lib/omacom.sh"
 
 # ── inputs ──────────────────────────────────────────────────────────────────
 source_sync() {
-  local dir=$work/omarchy-mac.git
+  local dir=$work/sigmaos-mac.git
   git clone --quiet --bare --filter=blob:none --single-branch --branch "$source_branch" "$source_git" "$dir" 2>"$work/git.err" ||
     die "could not clone $source_git: $(tail -n 3 "$work/git.err")"
   source_dir=$dir
@@ -113,18 +113,18 @@ read_recipes() {
 }
 
 # The pkgver PACKAGE takes at $commit, as CONTRIBUTING.md "Releases" sets
-# it and each recipe's prepare() checks: omarchy-mac/version for
-# omarchy-mac, the UTC date of the commit for omarchy-mac-boot. Sets
+# it and each recipe's prepare() checks: sigmaos-mac/version for
+# sigmaos-mac, the UTC date of the commit for sigmaos-mac-boot. Sets
 # pin_pkgver, or adds a pin gap and fails.
 source_pkgver() {
   local package=$1 value
   pin_pkgver=""
   case $package in
-    omarchy-mac)
-      value=$(git -C "$source_dir" show "$commit:omarchy-mac/version" 2>"$work/git.err") ||
-        { pin_gaps+=("$package: cannot read omarchy-mac/version of $source_repo at ${commit:0:12}: $(tail -n 1 "$work/git.err")"); return 1; }
+    sigmaos-mac)
+      value=$(git -C "$source_dir" show "$commit:sigmaos-mac/version" 2>"$work/git.err") ||
+        { pin_gaps+=("$package: cannot read sigmaos-mac/version of $source_repo at ${commit:0:12}: $(tail -n 1 "$work/git.err")"); return 1; }
       ;;
-    omarchy-mac-boot)
+    sigmaos-mac-boot)
       value=$(TZ=UTC0 git -C "$source_dir" show -s --format=%cd --date=format-local:%Y%m%d "$commit")
       ;;
     *)
@@ -376,7 +376,7 @@ step_pin() {
     cp "$work/pinned/$package/PKGBUILD" "$pkgs/pkgbuilds/$package/PKGBUILD"
     body+=$'\n'"- $line"
   done
-  number=$(open_pr "$branch" "Pin the Mac packages to omarchy-mac-pkgs ${commit:0:8}" "$body")
+  number=$(open_pr "$branch" "Pin the Mac packages to sigmaos-mac-pkgs ${commit:0:8}" "$body")
   stop "opened pull request #$number pinning ${commit:0:12}; once the owner merges it, CI publishes the packages to edge"
 }
 
@@ -403,8 +403,8 @@ step_widen() {
   esac
   checkout_sparse "$branch" "${widen[@]/#/pkgbuilds/}"
   for package in "${widen[@]}"; do
-    file=$pkgs/pkgbuilds/$package/.omarchy/package.json
-    [[ -f $file ]] || die "pkgbuilds/$package has no .omarchy/package.json to widen"
+    file=$pkgs/pkgbuilds/$package/.sigmaos/package.json
+    [[ -f $file ]] || die "pkgbuilds/$package has no .sigmaos/package.json to widen"
     jq --arg to "$to" --argjson order '["edge","rc","stable"]' \
       '.channels = ([(.channels // ["edge"])[], $to] | unique | sort_by(. as $c | $order | index($c)))' "$file" >"$file.new"
     mv "$file.new" "$file"
@@ -419,9 +419,9 @@ step_widen() {
 # would copy exactly its files.
 step_advance() {
   local host
-  host=${OMARCHY_REPO_HOST:-}
-  [[ -n $host ]] || stop "set OMARCHY_REPO_HOST to the build host (bin/repo forwards the advance there), or run this on it:
-  cd /root/omarchy-pkgs && bin/repo advance --from $from --to $to --arch $mac_arch --package ${advance_packages[*]} --skip-prod-check"
+  host=${SIGMAOS_REPO_HOST:-}
+  [[ -n $host ]] || stop "set SIGMAOS_REPO_HOST to the build host (bin/repo forwards the advance there), or run this on it:
+  cd /root/sigmaos-pkgs && bin/repo advance --from $from --to $to --arch $mac_arch --package ${advance_packages[*]} --skip-prod-check"
   rm -f "$work/db/$from-$mac_arch.db"
   channel_set "$from" "$work/now.set" "${packages[@]}"
   [[ -s $work/now.set && $(set_digest "$work/now.set") == "$set_sha256" ]] ||
@@ -478,7 +478,7 @@ host_matches_set() {
 }
 
 advance() {
-  OMARCHY_REPO_HOST=$host "$pkgs/bin/repo" advance --from "$from" --to "$to" --arch "$mac_arch" \
+  SIGMAOS_REPO_HOST=$host "$pkgs/bin/repo" advance --from "$from" --to "$to" --arch "$mac_arch" \
     --package "${advance_packages[@]}" --skip-prod-check "$@" </dev/null
 }
 
@@ -511,7 +511,7 @@ while (( $# > 0 )); do
     -h|--help) usage 0 ;;
     -*) usage ;;
     *)
-      [[ -z $commit && $1 =~ ^[0-9a-f]{40}$ ]] || die "OMARCHY_MAC_COMMIT must be one full 40-hex commit"
+      [[ -z $commit && $1 =~ ^[0-9a-f]{40}$ ]] || die "SIGMAOS_MAC_COMMIT must be one full 40-hex commit"
       commit=$1
       ;;
   esac

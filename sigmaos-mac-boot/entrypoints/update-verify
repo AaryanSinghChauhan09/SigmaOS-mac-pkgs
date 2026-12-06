@@ -1,6 +1,6 @@
 #!/bin/bash
 
-# omarchy-lifecycle-dispatch update-verify. omarchy update runs this after its
+# sigmaos-lifecycle-dispatch update-verify. sigmaos update runs this after its
 # package transaction, migrations and hooks, and neither finishes nor offers a
 # reboot until it passes. The boot check, limited to the boot chain, proves the
 # next boot reads what they installed: the kernel, initramfs and unlock
@@ -12,18 +12,18 @@
 # partition: its boot files can stay newer than every installed package, so no
 # package transaction would ever rebuild them. The rebuild runs until it finishes.
 #
-# /etc/omarchy-mac-boot/owner-boot-chain leaves verification to the owner.
+# /etc/sigmaos-mac-boot/owner-boot-chain leaves verification to the owner.
 # The packaged check still reports a failure for Macs with a leftover marker.
 
 set -uo pipefail
 
-owner_boot_chain=${OMARCHY_BOOT_CHECK_ROOT:-}/etc/omarchy-mac-boot/owner-boot-chain
-rollback_marker=${OMARCHY_BOOT_CHECK_ROOT:-}/boot/.omarchy-mac-rolled-back
+owner_boot_chain=${SIGMAOS_BOOT_CHECK_ROOT:-}/etc/sigmaos-mac-boot/owner-boot-chain
+rollback_marker=${SIGMAOS_BOOT_CHECK_ROOT:-}/boot/.sigmaos-mac-rolled-back
 
 if [[ -f $owner_boot_chain ]]; then
   sudo rm -f "$rollback_marker"
-  echo "Skipping boot verification: /etc/omarchy-mac-boot/owner-boot-chain is present; the owner manages this boot chain."
-  if ! check_errors=$(OMARCHY_BOOT_CHECK_ALLOW_PENDING_REBOOT=1 omarchy-apple-silicon-boot-check --boot-chain 2>&1 >/dev/null); then
+  echo "Skipping boot verification: /etc/sigmaos-mac-boot/owner-boot-chain is present; the owner manages this boot chain."
+  if ! check_errors=$(SIGMAOS_BOOT_CHECK_ALLOW_PENDING_REBOOT=1 sigmaos-apple-silicon-boot-check --boot-chain 2>&1 >/dev/null); then
     reason=$(awk '
       /^Apple Silicon boot check: (warning: |objcopy \(binutils\) is not installed; )/ { next }
       sub(/^Apple Silicon boot check: /, "") { print; exit }
@@ -37,18 +37,18 @@ fi
 echo -e "\e[32m\nVerify the Apple Silicon boot files\e[0m"
 # The marker stays until the check passes and every rebuild finished. The check
 # can't see boot-ctxr.bin, so that rebuild runs while the marker is there.
-# OMARCHY_MAC_BOOT_CTXR is a test seam; it expands in this shell and runs under sudo.
-boot_ctxr=${OMARCHY_MAC_BOOT_CTXR:-/usr/share/libalpm/scripts/omarchy-mac-boot-ctxr}
+# SIGMAOS_MAC_BOOT_CTXR is a test seam; it expands in this shell and runs under sudo.
+boot_ctxr=${SIGMAOS_MAC_BOOT_CTXR:-/usr/share/libalpm/scripts/sigmaos-mac-boot-ctxr}
 repair_failed="" ctxr_failed="" ctxr_unchecked=""
 if sudo test -f "$rollback_marker"; then
   ctxr_status=0
-  if ! OMARCHY_BOOT_CHECK_ALLOW_PENDING_REBOOT=1 omarchy-apple-silicon-boot-check --boot-chain >/dev/null 2>&1; then
+  if ! SIGMAOS_BOOT_CHECK_ALLOW_PENDING_REBOOT=1 sigmaos-apple-silicon-boot-check --boot-chain >/dev/null 2>&1; then
     echo "A snapshot restore left newer boot files on this Mac; rebuilding them from the installed packages"
-    if sudo mkinitcpio -P && sudo update-m1n1 && sudo omarchy-mac-boot-update; then
+    if sudo mkinitcpio -P && sudo update-m1n1 && sudo sigmaos-mac-boot-update; then
       sudo "$boot_ctxr" --verify
       ctxr_status=$?
     else
-      repair_failed="sudo mkinitcpio -P && sudo update-m1n1 && sudo omarchy-mac-boot-update && sudo /usr/share/libalpm/scripts/omarchy-mac-boot-ctxr"
+      repair_failed="sudo mkinitcpio -P && sudo update-m1n1 && sudo sigmaos-mac-boot-update && sudo /usr/share/libalpm/scripts/sigmaos-mac-boot-ctxr"
       echo "The rebuild after the snapshot restore did not finish" >&2
     fi
   else
@@ -59,18 +59,18 @@ if sudo test -f "$rollback_marker"; then
     0) ;;
     3) ctxr_unchecked=1 ;;
     *)
-      repair_failed="sudo /usr/share/libalpm/scripts/omarchy-mac-boot-ctxr" ctxr_failed=1
+      repair_failed="sudo /usr/share/libalpm/scripts/sigmaos-mac-boot-ctxr" ctxr_failed=1
       echo "Rebuilding boot-ctxr.bin after the snapshot restore did not finish" >&2
       ;;
   esac
 fi
-if ! OMARCHY_BOOT_CHECK_ALLOW_PENDING_REBOOT=1 omarchy-apple-silicon-boot-check --boot-chain; then
+if ! SIGMAOS_BOOT_CHECK_ALLOW_PENDING_REBOOT=1 sigmaos-apple-silicon-boot-check --boot-chain; then
   cat >&2 <<'MESSAGE'
 
 This Mac might not boot what the update installed, so do not reboot yet.
 Fix what the boot check reported above. To rebuild the initramfs, m1n1 and the boot menu:
-  sudo mkinitcpio -P && sudo update-m1n1 && sudo omarchy-mac-boot-update && sudo /usr/share/libalpm/scripts/omarchy-mac-boot-ctxr
-Then run omarchy update again: it checks the boot files before it offers the reboot.
+  sudo mkinitcpio -P && sudo update-m1n1 && sudo sigmaos-mac-boot-update && sudo /usr/share/libalpm/scripts/sigmaos-mac-boot-ctxr
+Then run sigmaos update again: it checks the boot files before it offers the reboot.
 MESSAGE
   exit 1
 elif [[ -n $repair_failed ]]; then
@@ -80,16 +80,16 @@ elif [[ -n $repair_failed ]]; then
 The boot files were not all rebuilt, so do not reboot yet.
 Fix what was reported above, then rebuild them:
   $repair_failed
-Then run omarchy update again.
+Then run sigmaos update again.
 MESSAGE
   # A TARGET in /etc/default/update-m1n1 fails it on every update until it is removed.
   [[ -z $ctxr_failed ]] || cat >&2 <<'MESSAGE'
 A TARGET in /etc/default/update-m1n1 stops boot-ctxr.bin from being rebuilt: remove it,
-or create /etc/omarchy-mac-boot/owner-boot-chain to manage this boot chain yourself.
+or create /etc/sigmaos-mac-boot/owner-boot-chain to manage this boot chain yourself.
 MESSAGE
   exit 1
 elif [[ -n $ctxr_unchecked ]]; then
-  echo "The system ESP is not mounted at /boot/efi or /boot, so the boot-ctxr.bin of an M4 or later was not checked; mount it and run omarchy update again" >&2
+  echo "The system ESP is not mounted at /boot/efi or /boot, so the boot-ctxr.bin of an M4 or later was not checked; mount it and run sigmaos update again" >&2
 else
   sudo rm -f "$rollback_marker"
 fi

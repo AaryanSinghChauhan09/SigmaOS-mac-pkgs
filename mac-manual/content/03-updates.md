@@ -1,10 +1,10 @@
 ---
 title: Updates and channels
-description: Which channel a Mac follows, what omarchy update does on a Mac, and what is signed by what.
+description: Which channel a Mac follows, what sigmaos update does on a Mac, and what is signed by what.
 section: Using it
 ---
 
-A Mac updates like any other Omarchy machine: `omarchy update`, the same channels, a snapshot before each update. The Mac packages come from the same repository, and the updater adds one guarantee Apple hardware needs: the boot files stay coherent, or the update refuses to finish.
+A Mac updates like any other SigmaOS machine: `sigmaos update`, the same channels, a snapshot before each update. The Mac packages come from the same repository, and the updater adds one guarantee Apple hardware needs: the boot files stay coherent, or the update refuses to finish.
 
 ## Channels
 
@@ -18,10 +18,10 @@ An installed Mac follows Omarchy's own channels, described in [Updates](https://
 `edge` is where Mac packages land first. It is for testers and lab Macs, and the installer does not offer it. Move an installed Mac between channels with the ordinary command:
 
 ```bash
-omarchy-channel-set rc
+sigmaos-channel-set rc
 ```
 
-The Mac packages (`omarchy-mac`, `omarchy-mac-boot`, `linux-aurora`, `m1n1-aurora`, `uboot-asahi`) reach `rc` and `stable` only after a cold boot on real Macs, by a deliberate promotion. They are built for aarch64 only and nothing generic depends on them, so a non-Apple ARM machine that shares the repository never installs them.
+The Mac packages (`sigmaos-mac`, `sigmaos-mac-boot`, `linux-aurora`, `m1n1-aurora`, `uboot-asahi`) reach `rc` and `stable` only after a cold boot on real Macs, by a deliberate promotion. They are built for aarch64 only and nothing generic depends on them, so a non-Apple ARM machine that shares the repository never installs them.
 
 ## The kernel
 
@@ -31,17 +31,17 @@ It stands in for `linux-asahi`, and `linux-aurora-headers` for `linux-asahi-head
 
 ## How an update runs on a Mac
 
-`omarchy update` does what it does everywhere:
+`sigmaos update` does what it does everywhere:
 
 1. It takes a snapper snapshot before the package sync. `snapper list` shows it.
-2. It updates packages from `[omarchy]` on your channel and from the live SigmaOS ARM and Asahi mirrors, as upstream.
+2. It updates packages from `[sigmaos]` on your channel and from the live SigmaOS ARM and Asahi mirrors, as upstream.
 3. It runs pending migrations.
 
-When a kernel or boot package changes, `omarchy-mac-boot` rebuilds the initramfs and the Limine boot entries and keeps the device trees, m1n1 and U-Boot in step with the kernel. Then it checks the result: the kernel, the initramfs, the device trees, the m1n1 payload and the Limine entries must match what the installed packages say they should be.
+When a kernel or boot package changes, `sigmaos-mac-boot` rebuilds the initramfs and the Limine boot entries and keeps the device trees, m1n1 and U-Boot in step with the kernel. Then it checks the result: the kernel, the initramfs, the device trees, the m1n1 payload and the Limine entries must match what the installed packages say they should be.
 
 If that check fails, the update refuses to finish, says what failed and does not offer a reboot. Do not reboot. Keep the output and [report it]({{page:hardware}}#reporting-a-problem).
 
-If you build your own kernel or m1n1, you can create an empty file at `/etc/omarchy-mac-boot/owner-boot-chain` to take responsibility for verifying the boot files. While the file exists, `omarchy update` reports that you manage the boot chain and shows the first reason if the packaged check fails. The update can still finish and offer a reboot. Remove the file to restore enforced verification, for example after going back to the packaged kernel and m1n1. The check before a snapshot restore runs regardless of whether the file exists.
+If you build your own kernel or m1n1, you can create an empty file at `/etc/sigmaos-mac-boot/owner-boot-chain` to take responsibility for verifying the boot files. While the file exists, `sigmaos update` reports that you manage the boot chain and shows the first reason if the packaged check fails. The update can still finish and offer a reboot. Remove the file to restore enforced verification, for example after going back to the packaged kernel and m1n1. The check before a snapshot restore runs regardless of whether the file exists.
 
 ## What is signed, and by what
 
@@ -51,7 +51,7 @@ Nothing is trusted because of where it came from. Each artefact carries its own 
 
 | Artefact | Key |
 | --- | --- |
-| Packages in `[omarchy]`, the Mac packages included | Omarchy's package signing key, trusted through `omarchy-keyring` |
+| Packages in `[sigmaos]`, the Mac packages included | SigmaOS's package signing key, trusted through `sigmaos-keyring` |
 | Channel catalogs the installer reads | One Ed25519 key held in a maintainer's Keychain. Its public half is compiled into the app, so rotating it means shipping a new app. |
 | The image | The SHA-256 of every part, listed in the signed catalog |
 | Installer app and `.pkg` | An Apple Developer ID, notarized |

@@ -1,5 +1,5 @@
 #!/bin/bash
-# Package code decides platforms through omarchy-hw-platform, never the CPU
+# Package code decides platforms through sigmaos-hw-platform, never the CPU
 # architecture. Tests may stub uname, and prose may mention it, so both are skipped.
 set -euo pipefail
 cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.."
@@ -16,7 +16,7 @@ gates=$({ grep -rnIE "$architecture_pattern" "${packages[@]}" || true; } |
   grep -vE '^[^:]*/test/|^[^:]*\.md:|^[^:]*:[0-9]+:[[:space:]]*(#|//|--)' || true)
 
 if [[ -n $gates ]]; then
-  printf 'Package code checks the CPU architecture; ask omarchy-hw-platform instead:\n%s\n' "$gates" >&2
+  printf 'Package code checks the CPU architecture; ask sigmaos-hw-platform instead:\n%s\n' "$gates" >&2
   exit 1
 else
   echo "No architecture gates in ${packages[*]}."

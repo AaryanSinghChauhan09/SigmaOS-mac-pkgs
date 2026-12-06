@@ -1,9 +1,9 @@
 #!/bin/bash
 
-# omarchy:summary=Reload brcmfmac if Wi-Fi does not return after resume
-# omarchy:group=system
-# omarchy:hidden=true
-# omarchy:requires-sudo=true
+# sigmaos:summary=Reload brcmfmac if Wi-Fi does not return after resume
+# sigmaos:group=system
+# sigmaos:hidden=true
+# sigmaos:requires-sudo=true
 
 # The Broadcom firmware on Apple Silicon Macs (BCM4378/BCM4387/BCM4388) can wedge
 # across s2idle: scans fail with -52 and every association is rejected with
@@ -11,11 +11,11 @@
 # the radio does not reset the chip firmware - only a driver reload does.
 # Upstream: https://github.com/AsahiLinux/linux/issues/439
 #
-# Run by omarchy-wifi-resume-fix.service after each resume (installed by
-# omarchy-mac-setup-system). Output goes to the journal:
-#   journalctl -u omarchy-wifi-resume-fix
+# Run by sigmaos-wifi-resume-fix.service after each resume (installed by
+# sigmaos-mac-setup-system). Output goes to the journal:
+#   journalctl -u sigmaos-wifi-resume-fix
 
-/usr/lib/omarchy-mac/wifi-supported || exit 0
+/usr/lib/sigmaos-mac/wifi-supported || exit 0
 
 WAIT_BEFORE=12 # backstop: reload anyway if wifi is still not up after this
 WAIT_AFTER=30  # seconds to wait for reconnect after a reload

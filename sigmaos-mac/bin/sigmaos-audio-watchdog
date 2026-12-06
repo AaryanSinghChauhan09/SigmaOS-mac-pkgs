@@ -1,8 +1,8 @@
 #!/usr/bin/python3
-# omarchy:summary=Restart the audio stack when it stops responding
-# omarchy:group=audio
-# omarchy:args=[--watch|--repair stack|wireplumber [--manual]]
-# omarchy:hidden=true
+# sigmaos:summary=Restart the audio stack when it stops responding
+# sigmaos:group=audio
+# sigmaos:args=[--watch|--repair stack|wireplumber [--manual]]
+# sigmaos:hidden=true
 
 import argparse
 import contextlib
@@ -45,7 +45,7 @@ DEFERRED = 75
 EXHAUSTED = 76
 # The notice's click runs from the shell, which the repair stops: run it as a
 # unit of its own.
-MANUAL = ('systemd-run', '--user', '--quiet', '--collect', 'omarchy-audio-watchdog', '--repair', 'stack', '--manual')
+MANUAL = ('systemd-run', '--user', '--quiet', '--collect', 'sigmaos-audio-watchdog', '--repair', 'stack', '--manual')
 last_said = dict(message=None)
 
 
@@ -126,13 +126,13 @@ class System:
 
     def lock_state(self):
         # None when the shell may be stopped, else why not.
-        # omarchy-hyprland-session-locked: 0 locked, 1 unlocked, 2 unknown.
-        result = self.run('omarchy-hyprland-session-locked')
+        # sigmaos-hyprland-session-locked: 0 locked, 1 unlocked, 2 unknown.
+        result = self.run('sigmaos-hyprland-session-locked')
         if result is None or result.returncode not in (0, 1):
             return 'the lock state is unknown'
         if result.returncode == 0:
             return 'the screen is locked'
-        status = self.output('omarchy-shell', 'lock', 'status', timeout=3)
+        status = self.output('sigmaos-shell', 'lock', 'status', timeout=3)
         if status is None:
             # The compositor holds no lock and no shell answers to take one:
             # the shell is gone or hung, and there is no locker to lose.
@@ -146,9 +146,9 @@ class System:
         return None
 
     def shell_instances(self):
-        # Running Omarchy shell instances, or None if Quickshell cannot tell.
+        # Running SigmaOS shell instances, or None if Quickshell cannot tell.
         # Quickshell 0.3.1 answers in prose, even with -j, when none runs.
-        output = self.output('quickshell', 'list', '-p', os.environ['OMARCHY_PATH'] + '/shell', '--any-display', '-j', timeout=5)
+        output = self.output('quickshell', 'list', '-p', os.environ['SIGMAOS_PATH'] + '/shell', '--any-display', '-j', timeout=5)
         if output is not None and output.startswith('No running instances'):
             return 0
         try:
@@ -166,29 +166,29 @@ class System:
         if count == 0:
             return 'none'
         for _ in range(10):
-            self.run('quickshell', 'kill', '-p', os.environ['OMARCHY_PATH'] + '/shell', '--any-display', timeout=5)
+            self.run('quickshell', 'kill', '-p', os.environ['SIGMAOS_PATH'] + '/shell', '--any-display', timeout=5)
             if self.shell_instances() == 0:
                 return 'stopped'
         return 'failed'
 
     def start_shell(self):
-        result = self.run('omarchy-restart-shell', timeout=60)
+        result = self.run('sigmaos-restart-shell', timeout=60)
         return result is not None and result.returncode == 0
 
     def lock_screen(self):
         # A fresh shell answers before its lock plugin loads and may refuse an
         # early request: ask until it reports the lock taken, as
-        # omarchy-restart-shell does.
+        # sigmaos-restart-shell does.
         deadline = self.monotonic() + 30.0
         while self.monotonic() < deadline:
-            status = self.output('omarchy-shell', 'lock', 'status', timeout=3)
+            status = self.output('sigmaos-shell', 'lock', 'status', timeout=3)
             try:
                 lock = json.loads(status or '')
             except ValueError:
                 lock = None
             if isinstance(lock, dict) and (lock.get('secure') or lock.get('requested')):
                 return True
-            self.run('omarchy-shell', 'lock', 'lock', timeout=5)
+            self.run('sigmaos-shell', 'lock', 'lock', timeout=5)
             self.sleep(0.5)
         return False
 
@@ -208,7 +208,7 @@ class System:
 
     def notify(self, headline, body, *command):
         try:
-            subprocess.Popen(['omarchy-notification-send', '-g', '\U000f057e', '-u', 'normal', headline, body,
+            subprocess.Popen(['sigmaos-notification-send', '-g', '\U000f057e', '-u', 'normal', headline, body,
                               *(('--exec', *command) if command else ())],
                              stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
                              start_new_session=True)
@@ -219,7 +219,7 @@ class System:
 @contextlib.contextmanager
 def repair_lock(system):
     system.runtime.mkdir(parents=True, exist_ok=True)
-    with (system.runtime / 'omarchy-audio-repair.lock').open('a') as lock:
+    with (system.runtime / 'sigmaos-audio-repair.lock').open('a') as lock:
         try:
             fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         except BlockingIOError:
@@ -231,7 +231,7 @@ def repair_lock(system):
 def history(system):
     # Restarts so far this boot, oldest first: (seconds since boot, kind).
     try:
-        lines = (system.runtime / 'omarchy-audio-repairs').read_text().splitlines()
+        lines = (system.runtime / 'sigmaos-audio-repairs').read_text().splitlines()
     except OSError:
         return []
     entries = []
@@ -245,7 +245,7 @@ def history(system):
 
 
 def record(system, kind, now):
-    path = system.runtime / 'omarchy-audio-repairs'
+    path = system.runtime / 'sigmaos-audio-repairs'
     kept = [entry for entry in history(system) if now - entry[0] < max(STACK_LIMIT[1], WIREPLUMBER_LIMIT[1])]
     kept.append((now, kind))
     temporary = path.with_suffix('.tmp')
@@ -436,7 +436,7 @@ class Watch:
 
 
 def main():
-    if subprocess.run(['omarchy-hw-apple-silicon']).returncode:
+    if subprocess.run(['sigmaos-hw-apple-silicon']).returncode:
         return 0
     parser = argparse.ArgumentParser()
     mode = parser.add_mutually_exclusive_group(required=True)
@@ -445,8 +445,8 @@ def main():
     parser.add_argument('--manual', action='store_true')
     parser.add_argument('--reason', default='asked by the microphone mapper')
     args = parser.parse_args()
-    if not os.environ.get('OMARCHY_PATH'):
-        print('OMARCHY_PATH is not set; the Omarchy session environment is missing', file=sys.stderr)
+    if not os.environ.get('SIGMAOS_PATH'):
+        print('SIGMAOS_PATH is not set; the SigmaOS session environment is missing', file=sys.stderr)
         return DEFERRED if args.repair else 0
     system = System()
     if args.repair:

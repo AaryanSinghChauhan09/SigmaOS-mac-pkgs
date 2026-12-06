@@ -15,9 +15,9 @@
 set -euo pipefail
 export LC_ALL=C
 
-dir=${OMARCHY_MAC_IWD_STATE:-/var/lib/iwd}
+dir=${SIGMAOS_MAC_IWD_STATE:-/var/lib/iwd}
 
-omarchy-hw-apple-silicon || exit 0
+sigmaos-hw-apple-silicon || exit 0
 NetworkManager --print-config 2>/dev/null | grep -x 'wifi.backend=iwd' >/dev/null || exit 0
 
 # iwd reads the file like a GKeyFile: a backslash and a leading space escape.
@@ -59,9 +59,9 @@ while IFS=: read -r _ uuid type; do
 
   install -d -m 700 "$dir"
   # iwd only reads names ending in .psk, so the temporary file is ignored.
-  tmp=$(mktemp "$dir/.omarchy-mac.XXXXXX")
+  tmp=$(mktemp "$dir/.sigmaos-mac.XXXXXX")
   {
-    printf '# Carried over from NetworkManager connection "%s" by omarchy-mac\n' "$id"
+    printf '# Carried over from NetworkManager connection "%s" by sigmaos-mac\n' "$id"
     if [[ $autoconnect == no || $hidden == yes ]]; then
       printf '[Settings]\n'
       [[ $autoconnect != no ]] || printf 'AutoConnect=false\n'

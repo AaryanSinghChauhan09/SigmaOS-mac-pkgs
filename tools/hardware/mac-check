@@ -1,6 +1,6 @@
 #!/bin/bash
 
-# Read-only hardware checks for an Apple Silicon Mac running Omarchy, following
+# Read-only hardware checks for an Apple Silicon Mac running SigmaOS, following
 # docs/apple-silicon-hardware-validation.md. Run it on the Mac as the user who
 # logged in at the greeter, or from a controller with tools/hardware/remote-check.
 # Root checks go through sudo -n and are skipped without passwordless sudo.
@@ -17,7 +17,7 @@ else
 fi
 export LC_ALL=C
 
-root=${OMARCHY_HARDWARE_ROOT:-}
+root=${SIGMAOS_HARDWARE_ROOT:-}
 passed=0 failed=0 warned=0 skipped=0
 
 report() {
@@ -70,13 +70,13 @@ fi
 
 packages=()
 installed=$(pacman -Qq 2>/dev/null)
-for package in m1n1 m1n1-aurora uboot-asahi limine omarchy omarchy-dev omarchy-settings omarchy-settings-dev omarchy-mac omarchy-mac-boot; do
+for package in m1n1 m1n1-aurora uboot-asahi limine sigmaos sigmaos-dev sigmaos-settings sigmaos-settings-dev sigmaos-mac sigmaos-mac-boot; do
   grep -qx -- "$package" <<<"$installed" && packages+=("$(pacman -Q "$package")")
 done
 (( ${#packages[@]} )) && report INFO packages "$(joined "${packages[@]}")"
 
-release_file="$root/var/lib/omarchy/asahi-quattro-release"
-lane_file="$root/var/lib/omarchy/apple-silicon-aurora-lane"
+release_file="$root/var/lib/sigmaos/asahi-quattro-release"
+lane_file="$root/var/lib/sigmaos/apple-silicon-aurora-lane"
 if [[ -r $release_file ]]; then
   release=$(sed -n 's/^tag=//p' "$release_file")
   lane=$(sed -n 's/^lane=//p' "$lane_file" 2>/dev/null)
@@ -105,13 +105,13 @@ fi
 
 # Boot chain
 
-if ! command -v omarchy-apple-silicon-boot-check >/dev/null; then
-  report FAIL boot-check "omarchy-apple-silicon-boot-check is not installed"
+if ! command -v sigmaos-apple-silicon-boot-check >/dev/null; then
+  report FAIL boot-check "sigmaos-apple-silicon-boot-check is not installed"
 elif grep -Eq '^(switch|edge_pending|reboot_pending)=.' "$lane_file" 2>/dev/null; then
   report SKIP boot-check "a kernel switch journal is open and the boot check would record it; run it by hand"
 elif (( ! have_sudo )); then
   report SKIP boot-check "needs passwordless sudo"
-elif output=$(env "${caller_locale[@]}" sudo -n omarchy-apple-silicon-boot-check 2>&1); then
+elif output=$(env "${caller_locale[@]}" sudo -n sigmaos-apple-silicon-boot-check 2>&1); then
   report PASS boot-check "$(tail -n1 <<<"$output" | sed 's/^Apple Silicon boot check: //')"
 else
   report FAIL boot-check "$(tail -n1 <<<"$output" | sed 's/^Apple Silicon boot check: //')"
@@ -124,7 +124,7 @@ for dir in /boot/efi /efi /boot; do
     break
   fi
 done
-if command -v omarchy-mac-limine-active >/dev/null && omarchy-mac-limine-active >/dev/null 2>&1; then
+if command -v sigmaos-mac-limine-active >/dev/null && sigmaos-mac-limine-active >/dev/null 2>&1; then
   loader=limine
   report INFO boot-loader "Limine, ESP ${esp:-not mounted}"
   boot_files=()
@@ -180,13 +180,13 @@ fi
 unit_property() {
   systemctl show -p "$2" --value "$1" 2>/dev/null
 }
-firmware_state="$(unit_property omarchy-vendor-firmware.service ActiveState)/$(unit_property omarchy-vendor-firmware.service Result)"
-if [[ $(unit_property omarchy-vendor-firmware.service LoadState) != "loaded" ]]; then
-  report FAIL vendor-firmware "omarchy-vendor-firmware.service is not installed"
+firmware_state="$(unit_property sigmaos-vendor-firmware.service ActiveState)/$(unit_property sigmaos-vendor-firmware.service Result)"
+if [[ $(unit_property sigmaos-vendor-firmware.service LoadState) != "loaded" ]]; then
+  report FAIL vendor-firmware "sigmaos-vendor-firmware.service is not installed"
 elif [[ $firmware_state == "active/success" ]]; then
-  report PASS vendor-firmware "omarchy-vendor-firmware.service finished in this boot"
+  report PASS vendor-firmware "sigmaos-vendor-firmware.service finished in this boot"
 else
-  report FAIL vendor-firmware "omarchy-vendor-firmware.service is $firmware_state"
+  report FAIL vendor-firmware "sigmaos-vendor-firmware.service is $firmware_state"
 fi
 
 speaker_state=$(systemctl is-active speakersafetyd.service 2>/dev/null)
@@ -269,9 +269,9 @@ else
   report FAIL snapshots "/.snapshots is not a btrfs subvolume"
 fi
 
-if ! command -v omarchy-migrate >/dev/null; then
-  report SKIP migrations "omarchy-migrate is not installed"
-elif pending=$(omarchy-migrate --pending 2>/dev/null); then
+if ! command -v sigmaos-migrate >/dev/null; then
+  report SKIP migrations "sigmaos-migrate is not installed"
+elif pending=$(sigmaos-migrate --pending 2>/dev/null); then
   report WARN migrations "pending: $(tr '\n' ' ' <<<"$pending" | sed 's/ $//')"
 else
   report PASS migrations "no pending migrations"

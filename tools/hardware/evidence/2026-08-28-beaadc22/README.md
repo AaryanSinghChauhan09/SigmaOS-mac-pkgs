@@ -2,8 +2,8 @@
 
 This folder records a read-only plan generated on the physical
 `MacBookPro18,3` (`apple,j314s`) before helper registration or disk mutation.
-It belongs to the active `omarchy-mx-mac` project. It is not evidence from the
-historical `omarchy-mac` reference fork.
+It belongs to the active `sigmaos-mx-mac` project. It is not evidence from the
+historical `sigmaos-mac` reference fork.
 
 ## Approval state
 

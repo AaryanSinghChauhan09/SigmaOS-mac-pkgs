@@ -8,12 +8,12 @@ tools/package-resolution/check aarch64         # one platform
 tools/package-resolution/test/check-test.sh    # the checks against synthetic repositories
 ```
 
-Platforms name the runtime's own package lists (`install/omarchy-*.packages`), read from the Omarchy checkout `--runtime` names, by default `$OMARCHY_PATH`, which on an installed Omarchy is its packaged tree. It runs on any SigmaOS or SigmaOS ARM host or container, as a normal user, and needs `pacman`, `bsdtar` and `curl` (the self-test also needs `repo-add`). Mac hardware is never needed: `Architecture = aarch64` is forced, so an x86 Arch container resolves aarch64 databases the same way. CI runs both scripts in `.github/workflows/package-resolution.yml`, daily as well, since the databases move.
+Platforms name the runtime's own package lists (`install/sigmaos-*.packages`), read from the SigmaOS checkout `--runtime` names, by default `$SIGMAOS_PATH`, which on an installed SigmaOS is its packaged tree. It runs on any SigmaOS or SigmaOS ARM host or container, as a normal user, and needs `pacman`, `bsdtar` and `curl` (the self-test also needs `repo-add`). Mac hardware is never needed: `Architecture = aarch64` is forced, so an x86 Arch container resolves aarch64 databases the same way. CI runs both scripts in `.github/workflows/package-resolution.yml`, daily as well, since the databases move.
 
 ## Checks per platform
 
 - **Repositories:** none of the platform's `forbidden_repos` is configured.
-- **Closure:** every list entry and extra package resolves, and the whole set resolves in one transaction. Entries in `unpublished` are skipped with their reason and reported once they resolve. Names in the runtime's `install/omarchy-x86_64-only.packages` (base packages only x86_64 builds, which `omarchy-pkg-defaults` leaves out on aarch64) are not wanted at all; `transitions` and `kernel` are still checked as written.
+- **Closure:** every list entry and extra package resolves, and the whole set resolves in one transaction. Entries in `unpublished` are skipped with their reason and reported once they resolve. Names in the runtime's `install/sigmaos-x86_64-only.packages` (base packages only x86_64 builds, which `sigmaos-pkg-defaults` leaves out on aarch64) are not wanted at all; `transitions` and `kernel` are still checked as written.
 - **Conflicts:** no closure package declares a conflict with another one. `pacman -Sp` skips this check, so it is computed from the databases, with versioned conflicts compared by `vercmp`.
 - **Forbidden packages:** no closure package matches `forbidden_packages`.
 - **linux provider:** reports what `pacman -S linux` selects and every package offering `linux`; fails when a forbidden package is selected. With `kernel` set, also reports the selection with that kernel installed.

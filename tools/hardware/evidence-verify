@@ -19,7 +19,7 @@ case ${1:-} in
     ;;
 esac
 
-evidence=${OMARCHY_EVIDENCE_DIR:-$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)/evidence}
+evidence=${SIGMAOS_EVIDENCE_DIR:-$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)/evidence}
 manifest="$evidence/artifacts.tsv"
 max_bytes=65536
 problems=0

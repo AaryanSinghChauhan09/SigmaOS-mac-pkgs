@@ -3,10 +3,10 @@
 Status: static read-only-media controls verified; physical boot, installation,
 reproducible bytes, and release remain unverified
 
-This directory belongs to the active `omarchy-mx-mac` project. It records the
+This directory belongs to the active `sigmaos-mx-mac` project. It records the
 first Apple Silicon ISO whose canonical verifier proves that the validation
 console is present, automatic disk discovery is disabled, and installer or
-disk-mutation entry points are absent. The historical `omarchy-mac` fork was
+disk-mutation entry points are absent. The historical `sigmaos-mac` fork was
 not a source, synchronization target, or release authority.
 
 ## Bound identities
@@ -20,7 +20,7 @@ not a source, synchronization target, or release authority.
   `sha256:1245992a2b371b5aeeede7dae44937ab29dc446e9e77abe263b99b02e5c1813d`
 - embedded `SOURCE_DATE_EPOCH`: `1787832096` (`2026-08-27T12:01:36Z`)
 - distributed filename:
-  `omarchy-2026.08.27-aarch64-apple-silicon-quattro.iso`
+  `sigmaos-2026.08.27-aarch64-apple-silicon-quattro.iso`
 - ISO size: 3,414,530,048 bytes
 - ISO SHA-256:
   `e732b2bc025e382dcf5c75e43236f06dc1eb6db574a6c9e70a2a308af151b2c7`

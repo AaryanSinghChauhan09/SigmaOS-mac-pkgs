@@ -4,74 +4,74 @@
 # systemd initrd unit — there is no mkinitcpio runtime hook.
 #
 # Sysroot continuation (this boot): after /dev/mapper/root is open, write
-# /run/systemd/system/sysroot.mount.d/omarchy-mac-encrypt.conf with
+# /run/systemd/system/sysroot.mount.d/sigmaos-mac-encrypt.conf with
 # What=/dev/mapper/root and run systemctl daemon-reload (re-run generators).
 # That drop-in is what points the initrd root at the mapper.
 
 ESP_UUID=4F4D-5801
 BOOT_UUID=4f4d5801-424f-4f54-8000-000000000001
-ROOT_PARTLABEL=OMARCHY_ROOT
+ROOT_PARTLABEL=SIGMAOS_ROOT
 REDUCE=32M
 REDUCE_BYTES=$((32 * 1024 * 1024))
 KEY_BYTES=64
-PROVISIONING_DIR=/var/lib/omarchy/provisioning
-PROGRESS_FILE=${OMARCHY_MAC_ENCRYPT_PROGRESS_FILE:-/run/omarchy-mac-encrypt.progress}
+PROVISIONING_DIR=/var/lib/sigmaos/provisioning
+PROGRESS_FILE=${SIGMAOS_MAC_ENCRYPT_PROGRESS_FILE:-/run/sigmaos-mac-encrypt.progress}
 
-omarchy_mac_encrypt_say() {
-    printf 'omarchy-mac-encrypt: %s\n' "$*"
-    omarchy_mac_encrypt_diagnostic "$*"
+sigmaos_mac_encrypt_say() {
+    printf 'sigmaos-mac-encrypt: %s\n' "$*"
+    sigmaos_mac_encrypt_diagnostic "$*"
 }
 
 # Keep bounded, non-secret failure evidence across an initrd reboot. Logging
 # is best effort and must never stop the reader that drains cryptsetup output.
-omarchy_mac_encrypt_diagnostic() {
-    local file=${BOOT_MNT:-}/omarchy/encrypt.log size message=$*
-    [[ -n ${BOOT_MNT:-} && -d $BOOT_MNT/omarchy ]] || return 0
+sigmaos_mac_encrypt_diagnostic() {
+    local file=${BOOT_MNT:-}/sigmaos/encrypt.log size message=$*
+    [[ -n ${BOOT_MNT:-} && -d $BOOT_MNT/sigmaos ]] || return 0
     [[ ! -L $file && ( ! -e $file || -f $file ) ]] || return 0
     size=$(stat -c %s "$file" 2>/dev/null || printf 0)
     (( size < 65536 )) || return 0
     (umask 077; printf '%s %s\n' "$(date -u +%FT%TZ)" "${message:0:4096}" >>"$file"; chmod 0600 "$file") 2>/dev/null || true
 }
 
-omarchy_mac_encrypt_sync_diagnostic() {
-    local file=${BOOT_MNT:-}/omarchy/encrypt.log
+sigmaos_mac_encrypt_sync_diagnostic() {
+    local file=${BOOT_MNT:-}/sigmaos/encrypt.log
     [[ -n ${BOOT_MNT:-} && -f $file && ! -L $file ]] || return 0
     sync "$file" 2>/dev/null || true
 }
 
-omarchy_mac_encrypt_run() {
+sigmaos_mac_encrypt_run() {
     local stage=$1 status=0
     shift
-    omarchy_mac_encrypt_say "$stage started"
-    omarchy_mac_encrypt_sync_diagnostic
-    "$@" 2>&1 | omarchy_mac_encrypt_follow_reencrypt || status=$?
-    omarchy_mac_encrypt_diagnostic "$stage exited status=$status"
-    omarchy_mac_encrypt_sync_diagnostic
+    sigmaos_mac_encrypt_say "$stage started"
+    sigmaos_mac_encrypt_sync_diagnostic
+    "$@" 2>&1 | sigmaos_mac_encrypt_follow_reencrypt || status=$?
+    sigmaos_mac_encrypt_diagnostic "$stage exited status=$status"
+    sigmaos_mac_encrypt_sync_diagnostic
     return "$status"
 }
 
 # First-boot progress on the splash: plymouth's system-update channel moves the
 # theme's bar and display-message sets the line under it. The bar spans the
 # whole first boot: encryption takes it to 40%, the boot files to 54%, and
-# omarchy-mac-first-boot carries it on from the value left in PROGRESS_FILE
+# sigmaos-mac-first-boot carries it on from the value left in PROGRESS_FILE
 # through the hardware setup. Without a running splash nothing is shown.
-omarchy_mac_encrypt_splash() {
+sigmaos_mac_encrypt_splash() {
     command -v plymouth >/dev/null 2>&1 && plymouth --ping 2>/dev/null
 }
 
-omarchy_mac_encrypt_progress() {
+sigmaos_mac_encrypt_progress() {
     local percent=$1 text=${2:-}
     { printf '%s\n' "$percent" >"$PROGRESS_FILE"; } 2>/dev/null || true
-    omarchy_mac_encrypt_splash || return 0
+    sigmaos_mac_encrypt_splash || return 0
     plymouth system-update --progress="$percent" 2>/dev/null || true
     [[ -z $text ]] || plymouth display-message --text="$text" 2>/dev/null || true
 }
 
 # The boot files take seconds with nothing to measure, so the bar eases toward
 # the end of their band meanwhile, like the installer's time-based floor.
-omarchy_mac_encrypt_progress_creep() {
+sigmaos_mac_encrypt_progress_creep() {
     local percent=$1 end=$2
-    omarchy_mac_encrypt_splash || return 0
+    sigmaos_mac_encrypt_splash || return 0
     (
         set +e
         while (( percent < end )); do
@@ -83,7 +83,7 @@ omarchy_mac_encrypt_progress_creep() {
     PROGRESS_CREEP=$!
 }
 
-omarchy_mac_encrypt_progress_creep_stop() {
+sigmaos_mac_encrypt_progress_creep_stop() {
     [[ -n ${PROGRESS_CREEP:-} ]] || return 0
     kill "$PROGRESS_CREEP" 2>/dev/null || true
     wait "$PROGRESS_CREEP" 2>/dev/null || true
@@ -95,7 +95,7 @@ omarchy_mac_encrypt_progress_creep_stop() {
 # would disagree with a bar that spans the whole first boot). Anything else
 # cryptsetup prints goes on to the journal. A subshell that never stops
 # reading: a closed pipe would interrupt the reencryption.
-omarchy_mac_encrypt_follow_reencrypt() (
+sigmaos_mac_encrypt_follow_reencrypt() (
     set +e
     local line bar shown=-1
     while IFS= read -r line; do
@@ -105,11 +105,11 @@ omarchy_mac_encrypt_follow_reencrypt() (
             (( bar <= 40 )) || bar=40
             if (( bar != shown )); then
                 shown=$bar
-                omarchy_mac_encrypt_progress "$bar"
+                sigmaos_mac_encrypt_progress "$bar"
             fi
         else
             printf '%s\n' "$line"
-            omarchy_mac_encrypt_diagnostic "$line"
+            sigmaos_mac_encrypt_diagnostic "$line"
         fi
     done
     return 0
@@ -117,26 +117,26 @@ omarchy_mac_encrypt_follow_reencrypt() (
 
 # The unit no longer owns the console, so a failure is recorded where the
 # installed system's greeter can read it and shown on the splash when there is one.
-omarchy_mac_encrypt_surface_failure() {
-    local marker=${OMARCHY_MAC_ENCRYPT_FAILED_FILE:-/run/omarchy-mac-encrypt.failed}
+sigmaos_mac_encrypt_surface_failure() {
+    local marker=${SIGMAOS_MAC_ENCRYPT_FAILED_FILE:-/run/sigmaos-mac-encrypt.failed}
     printf '%s\n' "$*" >"$marker" 2>/dev/null || true
-    OMARCHY_MAC_ENCRYPT_SURFACED=1
-    omarchy_mac_encrypt_diagnostic "failure: $*"
-    omarchy_mac_encrypt_sync_diagnostic
+    SIGMAOS_MAC_ENCRYPT_SURFACED=1
+    sigmaos_mac_encrypt_diagnostic "failure: $*"
+    sigmaos_mac_encrypt_sync_diagnostic
     if command -v plymouth >/dev/null 2>&1 && plymouth --ping 2>/dev/null; then
-        plymouth display-message --text="Omarchy could not encrypt this Mac: $*" 2>/dev/null || true
-    elif [[ -w ${OMARCHY_MAC_ENCRYPT_CONSOLE:-/dev/console} ]]; then
-        printf 'omarchy-mac-encrypt: %s\n' "$*" >"${OMARCHY_MAC_ENCRYPT_CONSOLE:-/dev/console}" 2>/dev/null || true
+        plymouth display-message --text="SigmaOS could not encrypt this Mac: $*" 2>/dev/null || true
+    elif [[ -w ${SIGMAOS_MAC_ENCRYPT_CONSOLE:-/dev/console} ]]; then
+        printf 'sigmaos-mac-encrypt: %s\n' "$*" >"${SIGMAOS_MAC_ENCRYPT_CONSOLE:-/dev/console}" 2>/dev/null || true
     fi
 }
 
-omarchy_mac_encrypt_fail() {
-    printf 'omarchy-mac-encrypt: %s\n' "$*" >&2
-    omarchy_mac_encrypt_surface_failure "$*"
+sigmaos_mac_encrypt_fail() {
+    printf 'sigmaos-mac-encrypt: %s\n' "$*" >&2
+    sigmaos_mac_encrypt_surface_failure "$*"
     exit 1
 }
 
-omarchy_mac_encrypt_inconsistent() {
+sigmaos_mac_encrypt_inconsistent() {
     local why=$1
     local target=/dev/disk/by-partlabel/$ROOT_PARTLABEL
     if [[ -n ${STATE_PARTITION:-} && $STATE_PARTITION != unknown ]]; then
@@ -144,21 +144,21 @@ omarchy_mac_encrypt_inconsistent() {
     elif [[ -n ${ROOT_DEV:-} ]]; then
         target=$ROOT_DEV
     fi
-    printf 'omarchy-mac-encrypt: inconsistent encryption state: %s\n' "$why" >&2
-    if [[ ${STATE_PHASE:-} == reencrypting && -n ${BOOT_MNT:-} && -f $BOOT_MNT/omarchy/luks-key &&
-          $(stat -c %s "$BOOT_MNT/omarchy/luks-key" 2>/dev/null || echo 0) -eq $KEY_BYTES ]]; then
-        printf 'Verify key: cryptsetup open --test-passphrase --key-file /boot/omarchy/luks-key %s\n' "$target" >&2
-        printf 'Preserve a complete private header backup before repair; inspect /boot/omarchy/luks-header-before-repair and .tmp.* staging copies.\n' >&2
-        printf 'Repair: cryptsetup repair --type luks2 --key-file /boot/omarchy/luks-key %s\n' "$target" >&2
-        printf 'Then resume: cryptsetup reencrypt --resume-only --key-file /boot/omarchy/luks-key %s\n' "$target" >&2
+    printf 'sigmaos-mac-encrypt: inconsistent encryption state: %s\n' "$why" >&2
+    if [[ ${STATE_PHASE:-} == reencrypting && -n ${BOOT_MNT:-} && -f $BOOT_MNT/sigmaos/luks-key &&
+          $(stat -c %s "$BOOT_MNT/sigmaos/luks-key" 2>/dev/null || echo 0) -eq $KEY_BYTES ]]; then
+        printf 'Verify key: cryptsetup open --test-passphrase --key-file /boot/sigmaos/luks-key %s\n' "$target" >&2
+        printf 'Preserve a complete private header backup before repair; inspect /boot/sigmaos/luks-header-before-repair and .tmp.* staging copies.\n' >&2
+        printf 'Repair: cryptsetup repair --type luks2 --key-file /boot/sigmaos/luks-key %s\n' "$target" >&2
+        printf 'Then resume: cryptsetup reencrypt --resume-only --key-file /boot/sigmaos/luks-key %s\n' "$target" >&2
     else
-        printf 'Repair: inspect /boot/omarchy/encrypt.state and %s before retrying\n' "$target" >&2
+        printf 'Repair: inspect /boot/sigmaos/encrypt.state and %s before retrying\n' "$target" >&2
     fi
-    omarchy_mac_encrypt_surface_failure "inconsistent encryption state: $why"
+    sigmaos_mac_encrypt_surface_failure "inconsistent encryption state: $why"
     exit 1
 }
 
-omarchy_mac_encrypt_fstype() {
+sigmaos_mac_encrypt_fstype() {
     if cryptsetup isLuks "$1" 2>/dev/null; then
         printf '%s\n' crypto_LUKS
         return
@@ -166,7 +166,7 @@ omarchy_mac_encrypt_fstype() {
     blkid -c /dev/null -o value -s TYPE "$1" 2>/dev/null || true
 }
 
-omarchy_mac_encrypt_partuuid() {
+sigmaos_mac_encrypt_partuuid() {
     local id
     id=$(blkid -c /dev/null -o value -s PARTUUID "$1" 2>/dev/null || true)
     if [[ -z $id ]]; then
@@ -176,17 +176,17 @@ omarchy_mac_encrypt_partuuid() {
     printf '%s\n' "$id"
 }
 
-omarchy_mac_encrypt_read_conf() {
+sigmaos_mac_encrypt_read_conf() {
     local file=$1 line key value
     local format="" encrypt=""
     if [[ ! -e $file ]]; then
         CONF_ENCRYPT=1
         return 0
     fi
-    [[ -f $file && ! -L $file ]] || omarchy_mac_encrypt_fail "install.conf is not a regular file; refusing to boot"
+    [[ -f $file && ! -L $file ]] || sigmaos_mac_encrypt_fail "install.conf is not a regular file; refusing to boot"
     while IFS= read -r line || [[ -n $line ]]; do
         [[ -n $line && $line != \#* ]] || continue
-        [[ $line == *=* ]] || omarchy_mac_encrypt_fail "install.conf is malformed: $line"
+        [[ $line == *=* ]] || sigmaos_mac_encrypt_fail "install.conf is malformed: $line"
         key=${line%%=*}
         value=${line#*=}
         case $key in
@@ -197,16 +197,16 @@ omarchy_mac_encrypt_read_conf() {
         esac
     done <"$file"
     if [[ $format != 1 ]]; then
-        omarchy_mac_encrypt_fail "install.conf format must be 1 (got '${format:-empty}')"
+        sigmaos_mac_encrypt_fail "install.conf format must be 1 (got '${format:-empty}')"
     fi
     if [[ $encrypt != 0 && $encrypt != 1 ]]; then
-        omarchy_mac_encrypt_fail "install.conf encrypt must be 0 or 1 (got '${encrypt:-empty}')"
+        sigmaos_mac_encrypt_fail "install.conf encrypt must be 0 or 1 (got '${encrypt:-empty}')"
     fi
     CONF_ENCRYPT=$encrypt
 }
 
-omarchy_mac_encrypt_read_state() {
-    local file=$BOOT_MNT/omarchy/encrypt.state line key value
+sigmaos_mac_encrypt_read_state() {
+    local file=$BOOT_MNT/sigmaos/encrypt.state line key value
     STATE_FORMAT=""
     STATE_PHASE=""
     STATE_PARTITION=""
@@ -227,18 +227,18 @@ omarchy_mac_encrypt_read_state() {
         esac
     done <"$file"
     if [[ $STATE_FORMAT != 1 ]]; then
-        omarchy_mac_encrypt_inconsistent "encrypt.state format must be 1 (got '${STATE_FORMAT:-empty}')"
+        sigmaos_mac_encrypt_inconsistent "encrypt.state format must be 1 (got '${STATE_FORMAT:-empty}')"
     fi
     case $STATE_PHASE in
         declined|plaintext|shrunk|reencrypting|encrypted|configured|rekeyed|finished) ;;
-        *) omarchy_mac_encrypt_inconsistent "encrypt.state phase is invalid (${STATE_PHASE:-empty})" ;;
+        *) sigmaos_mac_encrypt_inconsistent "encrypt.state phase is invalid (${STATE_PHASE:-empty})" ;;
     esac
     return 0
 }
 
-omarchy_mac_encrypt_write_state() {
+sigmaos_mac_encrypt_write_state() {
     local phase=$1 dir dest tmp
-    dir=$BOOT_MNT/omarchy
+    dir=$BOOT_MNT/sigmaos
     mkdir -p "$dir"
     dest=$dir/encrypt.state
     tmp=$dest.tmp.$$
@@ -251,37 +251,37 @@ omarchy_mac_encrypt_write_state() {
     STATE_PHASE=$phase
 }
 
-omarchy_mac_encrypt_mount_esp() {
-    if [[ -n ${OMARCHY_MAC_ENCRYPT_ESP:-} ]]; then
-        [[ -d $OMARCHY_MAC_ENCRYPT_ESP ]] || omarchy_mac_encrypt_fail "OMARCHY_MAC_ENCRYPT_ESP is not a directory"
-        ESP_MNT=$OMARCHY_MAC_ENCRYPT_ESP
+sigmaos_mac_encrypt_mount_esp() {
+    if [[ -n ${SIGMAOS_MAC_ENCRYPT_ESP:-} ]]; then
+        [[ -d $SIGMAOS_MAC_ENCRYPT_ESP ]] || sigmaos_mac_encrypt_fail "SIGMAOS_MAC_ENCRYPT_ESP is not a directory"
+        ESP_MNT=$SIGMAOS_MAC_ENCRYPT_ESP
         ESP_MOUNTED=0
         return
     fi
-    ESP_MNT=/run/omarchy-mac-encrypt/esp
+    ESP_MNT=/run/sigmaos-mac-encrypt/esp
     mkdir -p "$ESP_MNT"
     mount -o ro -t vfat "UUID=$ESP_UUID" "$ESP_MNT" || {
-        omarchy_mac_encrypt_say "could not mount ESP UUID=$ESP_UUID read-only"
+        sigmaos_mac_encrypt_say "could not mount ESP UUID=$ESP_UUID read-only"
         return 1
     }
     ESP_MOUNTED=1
 }
 
-omarchy_mac_encrypt_mount_boot() {
-    if [[ -n ${OMARCHY_MAC_ENCRYPT_BOOT:-} ]]; then
-        [[ -d $OMARCHY_MAC_ENCRYPT_BOOT ]] || omarchy_mac_encrypt_fail "OMARCHY_MAC_ENCRYPT_BOOT is not a directory"
-        BOOT_MNT=$OMARCHY_MAC_ENCRYPT_BOOT
+sigmaos_mac_encrypt_mount_boot() {
+    if [[ -n ${SIGMAOS_MAC_ENCRYPT_BOOT:-} ]]; then
+        [[ -d $SIGMAOS_MAC_ENCRYPT_BOOT ]] || sigmaos_mac_encrypt_fail "SIGMAOS_MAC_ENCRYPT_BOOT is not a directory"
+        BOOT_MNT=$SIGMAOS_MAC_ENCRYPT_BOOT
         BOOT_MOUNTED=0
         return
     fi
-    BOOT_MNT=/run/omarchy-mac-encrypt/boot
+    BOOT_MNT=/run/sigmaos-mac-encrypt/boot
     mkdir -p "$BOOT_MNT"
     [[ -b /dev/disk/by-uuid/$BOOT_UUID ]] || {
-        omarchy_mac_encrypt_say "Boot partition node UUID=$BOOT_UUID is absent"
+        sigmaos_mac_encrypt_say "Boot partition node UUID=$BOOT_UUID is absent"
         return 1
     }
     mount -t ext4 "UUID=$BOOT_UUID" "$BOOT_MNT" || {
-        omarchy_mac_encrypt_say "could not mount Boot UUID=$BOOT_UUID"
+        sigmaos_mac_encrypt_say "could not mount Boot UUID=$BOOT_UUID"
         return 1
     }
     BOOT_MOUNTED=1
@@ -289,8 +289,8 @@ omarchy_mac_encrypt_mount_boot() {
 
 # The image's fixed ESP or Boot partition: mounted here, or present on any
 # disk. A Mac without both never had this unit's journal or throwaway key.
-omarchy_mac_encrypt_image_layout() {
-    [[ ${ESP_MOUNTED:-0} == 1 || -n ${OMARCHY_MAC_ENCRYPT_ESP:-} || -n ${OMARCHY_MAC_ENCRYPT_BOOT:-} ]] && return 0
+sigmaos_mac_encrypt_image_layout() {
+    [[ ${ESP_MOUNTED:-0} == 1 || -n ${SIGMAOS_MAC_ENCRYPT_ESP:-} || -n ${SIGMAOS_MAC_ENCRYPT_BOOT:-} ]] && return 0
     [[ -e /dev/disk/by-uuid/$ESP_UUID || -e /dev/disk/by-uuid/$BOOT_UUID ]] && return 0
     [[ -n $(blkid -c /dev/null -o device -t "UUID=$ESP_UUID" 2>/dev/null || true) ||
        -n $(blkid -c /dev/null -o device -t "UUID=$BOOT_UUID" 2>/dev/null || true) ]]
@@ -298,8 +298,8 @@ omarchy_mac_encrypt_image_layout() {
 
 # GPT PARTUUID / PARTLABEL survive LUKS; the plaintext btrfs UUID and label do
 # not. The image boots with root=UUID=<btrfs uuid> and labels the filesystem
-# OMARCHY_ROOT; encrypt.state records the PARTUUID before the first mutation.
-omarchy_mac_encrypt_find_by_tag() {
+# SIGMAOS_ROOT; encrypt.state records the PARTUUID before the first mutation.
+sigmaos_mac_encrypt_find_by_tag() {
     local tag=$1 value=$2 path
     [[ -n $value && $value != unknown ]] || return 1
     path=$(blkid -c /dev/null -o device -t "$tag=$value" 2>/dev/null | awk 'NF { print; exit }' || true)
@@ -307,40 +307,40 @@ omarchy_mac_encrypt_find_by_tag() {
     readlink -f "$path"
 }
 
-omarchy_mac_encrypt_find_by_link() {
+sigmaos_mac_encrypt_find_by_link() {
     local path=$1
     [[ -b $path ]] || return 1
     readlink -f "$path"
 }
 
-omarchy_mac_encrypt_find_by_partuuid() {
+sigmaos_mac_encrypt_find_by_partuuid() {
     local id=$1
     [[ -n $id && $id != unknown ]] || return 1
-    omarchy_mac_encrypt_find_by_link "/dev/disk/by-partuuid/$id" ||
-        omarchy_mac_encrypt_find_by_tag PARTUUID "$id"
+    sigmaos_mac_encrypt_find_by_link "/dev/disk/by-partuuid/$id" ||
+        sigmaos_mac_encrypt_find_by_tag PARTUUID "$id"
 }
 
-omarchy_mac_encrypt_find_by_partlabel() {
+sigmaos_mac_encrypt_find_by_partlabel() {
     local label=${1:-$ROOT_PARTLABEL}
-    omarchy_mac_encrypt_find_by_link "/dev/disk/by-partlabel/$label" ||
-        omarchy_mac_encrypt_find_by_tag PARTLABEL "$label"
+    sigmaos_mac_encrypt_find_by_link "/dev/disk/by-partlabel/$label" ||
+        sigmaos_mac_encrypt_find_by_tag PARTLABEL "$label"
 }
 
-omarchy_mac_encrypt_find_by_fsuuid() {
+sigmaos_mac_encrypt_find_by_fsuuid() {
     local id=$1
-    omarchy_mac_encrypt_find_by_link "/dev/disk/by-uuid/$id" ||
-        omarchy_mac_encrypt_find_by_tag UUID "$id"
+    sigmaos_mac_encrypt_find_by_link "/dev/disk/by-uuid/$id" ||
+        sigmaos_mac_encrypt_find_by_tag UUID "$id"
 }
 
-omarchy_mac_encrypt_find_by_fslabel() {
+sigmaos_mac_encrypt_find_by_fslabel() {
     local label=${1:-$ROOT_PARTLABEL}
-    omarchy_mac_encrypt_find_by_link "/dev/disk/by-label/$label" ||
-        omarchy_mac_encrypt_find_by_tag LABEL "$label"
+    sigmaos_mac_encrypt_find_by_link "/dev/disk/by-label/$label" ||
+        sigmaos_mac_encrypt_find_by_tag LABEL "$label"
 }
 
-omarchy_mac_encrypt_resolve_root() {
-    local path spec="" luks="" arg cmdline=${OMARCHY_MAC_ENCRYPT_CMDLINE:-/proc/cmdline}
-    if path=$(omarchy_mac_encrypt_find_by_partuuid "${STATE_PARTITION:-}"); then
+sigmaos_mac_encrypt_resolve_root() {
+    local path spec="" luks="" arg cmdline=${SIGMAOS_MAC_ENCRYPT_CMDLINE:-/proc/cmdline}
+    if path=$(sigmaos_mac_encrypt_find_by_partuuid "${STATE_PARTITION:-}"); then
         ROOT_DEV=$path
         return
     fi
@@ -356,70 +356,70 @@ omarchy_mac_encrypt_resolve_root() {
     fi
     path=""
     case $spec in
-        UUID=*) path=$(omarchy_mac_encrypt_find_by_fsuuid "${spec#UUID=}") || path="" ;;
-        PARTUUID=*) path=$(omarchy_mac_encrypt_find_by_partuuid "${spec#PARTUUID=}") || path="" ;;
-        LABEL=*) path=$(omarchy_mac_encrypt_find_by_fslabel "${spec#LABEL=}") || path="" ;;
-        PARTLABEL=*) path=$(omarchy_mac_encrypt_find_by_partlabel "${spec#PARTLABEL=}") || path="" ;;
+        UUID=*) path=$(sigmaos_mac_encrypt_find_by_fsuuid "${spec#UUID=}") || path="" ;;
+        PARTUUID=*) path=$(sigmaos_mac_encrypt_find_by_partuuid "${spec#PARTUUID=}") || path="" ;;
+        LABEL=*) path=$(sigmaos_mac_encrypt_find_by_fslabel "${spec#LABEL=}") || path="" ;;
+        PARTLABEL=*) path=$(sigmaos_mac_encrypt_find_by_partlabel "${spec#PARTLABEL=}") || path="" ;;
         /dev/mapper/*) ;;
-        /dev/*) path=$(omarchy_mac_encrypt_find_by_link "$spec") || path="" ;;
+        /dev/*) path=$(sigmaos_mac_encrypt_find_by_link "$spec") || path="" ;;
     esac
     if [[ -z $path && -n $luks ]]; then
         # An already-encrypted Mac names its LUKS container; blkid reports that
         # header UUID as UUID=.
-        path=$(omarchy_mac_encrypt_find_by_fsuuid "${luks#luks-}") || path=""
+        path=$(sigmaos_mac_encrypt_find_by_fsuuid "${luks#luks-}") || path=""
     fi
-    [[ -n $path ]] || path=$(omarchy_mac_encrypt_find_by_fslabel) || path=""
-    [[ -n $path ]] || path=$(omarchy_mac_encrypt_find_by_partlabel) || path=""
+    [[ -n $path ]] || path=$(sigmaos_mac_encrypt_find_by_fslabel) || path=""
+    [[ -n $path ]] || path=$(sigmaos_mac_encrypt_find_by_partlabel) || path=""
     if [[ -n $path ]]; then
         ROOT_DEV=$path
         return
     fi
-    omarchy_mac_encrypt_fail "could not resolve the root partition from root=${spec:-<unset>}, rd.luks.name=${luks:-<unset>}, encrypt.state or label $ROOT_PARTLABEL"
+    sigmaos_mac_encrypt_fail "could not resolve the root partition from root=${spec:-<unset>}, rd.luks.name=${luks:-<unset>}, encrypt.state or label $ROOT_PARTLABEL"
 }
 
 # The resolved root must be a partition on the disk whose ESP was just read:
-# a second Omarchy disk carries the same fixed ESP/Boot UUIDs, and an opened
+# a second SigmaOS disk carries the same fixed ESP/Boot UUIDs, and an opened
 # mapper aliases the inner btrfs UUID and label.
-omarchy_mac_encrypt_check_root_device() {
+sigmaos_mac_encrypt_check_root_device() {
     local type root_disk esp_dev esp_disk
     type=$(lsblk -ndo TYPE "$ROOT_DEV" 2>/dev/null | awk 'NF { print; exit }' || true)
     [[ $type == part ]] ||
-        omarchy_mac_encrypt_fail "resolved root $ROOT_DEV is a ${type:-unknown} device, not a partition"
+        sigmaos_mac_encrypt_fail "resolved root $ROOT_DEV is a ${type:-unknown} device, not a partition"
     [[ ${ESP_MOUNTED:-0} == 1 ]] || return 0
     esp_dev=$(findmnt -no SOURCE "$ESP_MNT" 2>/dev/null | awk 'NF { print; exit }' || true)
     [[ -n $esp_dev ]] || return 0
     root_disk=$(lsblk -ndo PKNAME "$ROOT_DEV" 2>/dev/null | awk 'NF { print; exit }' || true)
     esp_disk=$(lsblk -ndo PKNAME "$esp_dev" 2>/dev/null | awk 'NF { print; exit }' || true)
     [[ -n $root_disk && -n $esp_disk ]] ||
-        omarchy_mac_encrypt_fail "cannot tell which disks hold root $ROOT_DEV and ESP $esp_dev"
+        sigmaos_mac_encrypt_fail "cannot tell which disks hold root $ROOT_DEV and ESP $esp_dev"
     [[ $root_disk == "$esp_disk" ]] ||
-        omarchy_mac_encrypt_fail "root $ROOT_DEV is on $root_disk but the ESP $esp_dev is on $esp_disk; refusing to touch another disk"
+        sigmaos_mac_encrypt_fail "root $ROOT_DEV is on $root_disk but the ESP $esp_dev is on $esp_disk; refusing to touch another disk"
 }
 
 # Only a fresh image is encrypted: the image arms the first-boot marker and
 # ships the mac-first-boot/deferred-steps token; an installed Mac that gains
 # this unit through a package update has neither (a migrated legacy first-boot
 # marker comes without the token). The image's hardware queue in
-# /var/lib/omarchy/image is not the token: @factory keeps it, so a factory
+# /var/lib/sigmaos/image is not the token: @factory keeps it, so a factory
 # reset restores it along with a re-armed marker. A root that cannot be probed
 # is not fresh. rescue=nologreplay keeps the probe from replaying the btrfs log.
-omarchy_mac_encrypt_fresh_image() {
-    local mnt=/run/omarchy-mac-encrypt/probe fresh=1 dir
+sigmaos_mac_encrypt_fresh_image() {
+    local mnt=/run/sigmaos-mac-encrypt/probe fresh=1 dir
     mkdir -p "$mnt"
     if ! mount -o ro,rescue=nologreplay,subvol=@ "$ROOT_DEV" "$mnt" 2>/dev/null &&
        ! mount -o ro,subvol=@ "$ROOT_DEV" "$mnt"; then
-        omarchy_mac_encrypt_say "could not mount the plaintext root read-only to look for its first-boot marker"
+        sigmaos_mac_encrypt_say "could not mount the plaintext root read-only to look for its first-boot marker"
         return 1
     fi
     PROBE_MOUNTED=1
-    dir=$mnt/var/lib/omarchy/mac-first-boot
+    dir=$mnt/var/lib/sigmaos/mac-first-boot
     [[ -f $dir/pending && -f $dir/deferred-steps ]] || fresh=0
-    umount "$mnt" || omarchy_mac_encrypt_fail "could not unmount the plaintext root after probing it"
+    umount "$mnt" || sigmaos_mac_encrypt_fail "could not unmount the plaintext root after probing it"
     PROBE_MOUNTED=0
     (( fresh == 1 ))
 }
 
-omarchy_mac_encrypt_extent() {
+sigmaos_mac_encrypt_extent() {
     local line size=""
     while IFS= read -r line; do
         case $line in
@@ -438,7 +438,7 @@ omarchy_mac_encrypt_extent() {
 
 # LUKS --reduce-device-size needs 32 MiB of filesystem space, not spare
 # partition space. Always measure the PRE-shrink extent and always shrink.
-omarchy_mac_encrypt_collect_root_mounts() {
+sigmaos_mac_encrypt_collect_root_mounts() {
     local target t resolved source
     resolved=$(readlink -f "$ROOT_DEV")
     while read -r target; do
@@ -459,14 +459,14 @@ omarchy_mac_encrypt_collect_root_mounts() {
     done < <(findmnt -nro TARGET,SOURCE 2>/dev/null || true)
 }
 
-omarchy_mac_encrypt_unmount_plaintext() {
+sigmaos_mac_encrypt_unmount_plaintext() {
     local target t
     local -a mounts=()
     local i j
     while read -r target; do
         [[ -n $target ]] || continue
         mounts+=("$target")
-    done < <(omarchy_mac_encrypt_collect_root_mounts | awk 'NF && !seen[$0]++')
+    done < <(sigmaos_mac_encrypt_collect_root_mounts | awk 'NF && !seen[$0]++')
     for ((i = 0; i < ${#mounts[@]}; i++)); do
         for ((j = i + 1; j < ${#mounts[@]}; j++)); do
             if ((${#mounts[j]} > ${#mounts[i]})); then
@@ -477,159 +477,159 @@ omarchy_mac_encrypt_unmount_plaintext() {
         done
     done
     for target in "${mounts[@]+"${mounts[@]}"}"; do
-        umount "$target" || omarchy_mac_encrypt_fail \
+        umount "$target" || sigmaos_mac_encrypt_fail \
             "could not unmount plaintext root at $target; refusing to encrypt a mounted filesystem"
     done
-    if [[ -n $(omarchy_mac_encrypt_collect_root_mounts | awk 'NF && !seen[$0]++') ]]; then
-        omarchy_mac_encrypt_fail "plaintext root is still mounted; refusing to encrypt a mounted filesystem"
+    if [[ -n $(sigmaos_mac_encrypt_collect_root_mounts | awk 'NF && !seen[$0]++') ]]; then
+        sigmaos_mac_encrypt_fail "plaintext root is still mounted; refusing to encrypt a mounted filesystem"
     fi
 }
 
-omarchy_mac_encrypt_shrink() {
+sigmaos_mac_encrypt_shrink() {
     local mnt fs
-    mnt=/run/omarchy-mac-encrypt/shrink
+    mnt=/run/sigmaos-mac-encrypt/shrink
     mkdir -p "$mnt"
-    mount "$ROOT_DEV" "$mnt" || omarchy_mac_encrypt_fail "could not mount btrfs to measure it"
-    fs=$(omarchy_mac_encrypt_extent "$mnt") || {
+    mount "$ROOT_DEV" "$mnt" || sigmaos_mac_encrypt_fail "could not mount btrfs to measure it"
+    fs=$(sigmaos_mac_encrypt_extent "$mnt") || {
         umount "$mnt" 2>/dev/null || true
-        omarchy_mac_encrypt_fail "could not read btrfs filesystem usage -b device size"
+        sigmaos_mac_encrypt_fail "could not read btrfs filesystem usage -b device size"
     }
     # phase=shrunk is journaled before the resize: a retry after an interruption
     # measures the filesystem again instead of taking another 32 MiB.
-    omarchy_mac_encrypt_write_state shrunk
-    omarchy_mac_encrypt_say "btrfs extent ${fs} bytes (btrfs filesystem usage -b); shrinking by $REDUCE"
+    sigmaos_mac_encrypt_write_state shrunk
+    sigmaos_mac_encrypt_say "btrfs extent ${fs} bytes (btrfs filesystem usage -b); shrinking by $REDUCE"
     btrfs filesystem resize "-$REDUCE" "$mnt" || {
         umount "$mnt" 2>/dev/null || true
-        omarchy_mac_encrypt_fail "btrfs filesystem resize -$REDUCE failed"
+        sigmaos_mac_encrypt_fail "btrfs filesystem resize -$REDUCE failed"
     }
     # cryptsetup sums --device-size and --reduce-device-size; the measured
     # PRE-shrink extent is the filesystem, so the data-size argument is PRE-32MiB.
     DEVICE_SIZE=$((fs - REDUCE_BYTES))
-    umount "$mnt" || omarchy_mac_encrypt_fail \
+    umount "$mnt" || sigmaos_mac_encrypt_fail \
         "could not unmount plaintext btrfs after shrink; refusing to encrypt a mounted filesystem"
-    if [[ -n $(omarchy_mac_encrypt_collect_root_mounts | awk 'NF && !seen[$0]++') ]]; then
-        omarchy_mac_encrypt_fail "plaintext root is still mounted; refusing to encrypt a mounted filesystem"
+    if [[ -n $(sigmaos_mac_encrypt_collect_root_mounts | awk 'NF && !seen[$0]++') ]]; then
+        sigmaos_mac_encrypt_fail "plaintext root is still mounted; refusing to encrypt a mounted filesystem"
     fi
 }
 
-omarchy_mac_encrypt_measure_shrunk() {
+sigmaos_mac_encrypt_measure_shrunk() {
     local mnt fs
-    mnt=/run/omarchy-mac-encrypt/shrink
+    mnt=/run/sigmaos-mac-encrypt/shrink
     mkdir -p "$mnt"
-    mount "$ROOT_DEV" "$mnt" || omarchy_mac_encrypt_fail "could not mount btrfs to measure it"
-    fs=$(omarchy_mac_encrypt_extent "$mnt") || {
+    mount "$ROOT_DEV" "$mnt" || sigmaos_mac_encrypt_fail "could not mount btrfs to measure it"
+    fs=$(sigmaos_mac_encrypt_extent "$mnt") || {
         umount "$mnt" 2>/dev/null || true
-        omarchy_mac_encrypt_fail "could not read btrfs filesystem usage -b device size"
+        sigmaos_mac_encrypt_fail "could not read btrfs filesystem usage -b device size"
     }
-    umount "$mnt" || omarchy_mac_encrypt_fail \
+    umount "$mnt" || sigmaos_mac_encrypt_fail \
         "could not unmount plaintext btrfs; refusing to encrypt a mounted filesystem"
     DEVICE_SIZE=$fs
-    omarchy_mac_encrypt_say "btrfs extent ${fs} bytes after prior shrink; --device-size ${DEVICE_SIZE}"
+    sigmaos_mac_encrypt_say "btrfs extent ${fs} bytes after prior shrink; --device-size ${DEVICE_SIZE}"
 }
 
-omarchy_mac_encrypt_ensure_key() {
-    local key=$BOOT_MNT/omarchy/luks-key
-    mkdir -p "$BOOT_MNT/omarchy"
+sigmaos_mac_encrypt_ensure_key() {
+    local key=$BOOT_MNT/sigmaos/luks-key
+    mkdir -p "$BOOT_MNT/sigmaos"
     if [[ -f $key && $(stat -c %s "$key") -eq $KEY_BYTES ]]; then
         chmod 0600 "$key"
         BOOT_KEY=$key
         return
     fi
-    omarchy_mac_encrypt_say "writing throwaway $KEY_BYTES-byte key on Boot"
+    sigmaos_mac_encrypt_say "writing throwaway $KEY_BYTES-byte key on Boot"
     dd if=/dev/urandom of="$key" bs=$KEY_BYTES count=1 status=none conv=fsync
     chmod 0600 "$key"
     BOOT_KEY=$key
 }
 
-omarchy_mac_encrypt_require_key() {
-    local key=$BOOT_MNT/omarchy/luks-key
+sigmaos_mac_encrypt_require_key() {
+    local key=$BOOT_MNT/sigmaos/luks-key
     [[ -f $key && $(stat -c %s "$key") -eq $KEY_BYTES ]] ||
-        omarchy_mac_encrypt_inconsistent "throwaway key /boot/omarchy/luks-key is missing"
+        sigmaos_mac_encrypt_inconsistent "throwaway key /boot/sigmaos/luks-key is missing"
     chmod 0600 "$key"
     BOOT_KEY=$key
 }
 
-omarchy_mac_encrypt_recover() {
-    local backup=$BOOT_MNT/omarchy/luks-header-before-repair tmp metadata
+sigmaos_mac_encrypt_recover() {
+    local backup=$BOOT_MNT/sigmaos/luks-header-before-repair tmp metadata
     cryptsetup open --type luks2 --batch-mode --test-passphrase \
         --key-file "$BOOT_KEY" --keyfile-size "$KEY_BYTES" "$ROOT_DEV" ||
-        omarchy_mac_encrypt_fail "the saved key does not authenticate the interrupted LUKS2 root"
+        sigmaos_mac_encrypt_fail "the saved key does not authenticate the interrupted LUKS2 root"
     if [[ -e $backup || -L $backup ]]; then
         [[ -f $backup && ! -L $backup && -s $backup ]] ||
-            omarchy_mac_encrypt_fail "the pre-repair header backup is not a regular file"
+            sigmaos_mac_encrypt_fail "the pre-repair header backup is not a regular file"
     else
         tmp=$backup.tmp.$$
-        omarchy_mac_encrypt_remove_header_file "$tmp"
+        sigmaos_mac_encrypt_remove_header_file "$tmp"
         (umask 077; cryptsetup luksHeaderBackup --header-backup-file "$tmp" "$ROOT_DEV") ||
-            omarchy_mac_encrypt_fail "could not preserve the pre-repair LUKS2 header"
+            sigmaos_mac_encrypt_fail "could not preserve the pre-repair LUKS2 header"
         sync "$tmp" 2>/dev/null || sync
         mv "$tmp" "$backup"
-        sync "$BOOT_MNT/omarchy" 2>/dev/null || sync
+        sync "$BOOT_MNT/sigmaos" 2>/dev/null || sync
     fi
     # This is forensic evidence, never a header to restore after data has moved.
     # Recovery authenticates and repairs a crash's active segment before resume.
-    omarchy_mac_encrypt_say "recovering interrupted LUKS2 metadata"
-    omarchy_mac_encrypt_run "LUKS2 recovery" cryptsetup repair --type luks2 --batch-mode --key-file "$BOOT_KEY" \
+    sigmaos_mac_encrypt_say "recovering interrupted LUKS2 metadata"
+    sigmaos_mac_encrypt_run "LUKS2 recovery" cryptsetup repair --type luks2 --batch-mode --key-file "$BOOT_KEY" \
         --keyfile-size "$KEY_BYTES" "$ROOT_DEV" ||
-        omarchy_mac_encrypt_fail "cryptsetup repair failed; pre-repair header retained on Boot"
+        sigmaos_mac_encrypt_fail "cryptsetup repair failed; pre-repair header retained on Boot"
     metadata=$(cryptsetup luksDump --dump-json-metadata "$ROOT_DEV") ||
-        omarchy_mac_encrypt_fail "could not inspect recovered LUKS2 metadata"
+        sigmaos_mac_encrypt_fail "could not inspect recovered LUKS2 metadata"
     [[ $metadata == *'"keyslots"'* && $metadata == *'"segments"'* ]] ||
-        omarchy_mac_encrypt_fail "recovered LUKS2 metadata is incomplete"
+        sigmaos_mac_encrypt_fail "recovered LUKS2 metadata is incomplete"
     if [[ $metadata =~ \"type\"[[:space:]]*:[[:space:]]*\"reencrypt\" ]]; then
         CONVERSION_PENDING=1
     elif [[ $metadata == *'"online-reencrypt'* || $metadata == *'"in-reencryption"'* ]]; then
-        omarchy_mac_encrypt_fail "recovered metadata still requires reencryption without a reencryption keyslot"
+        sigmaos_mac_encrypt_fail "recovered metadata still requires reencryption without a reencryption keyslot"
     else
         CONVERSION_PENDING=0
-        omarchy_mac_encrypt_say "conversion already complete; finishing the saved boot transaction"
+        sigmaos_mac_encrypt_say "conversion already complete; finishing the saved boot transaction"
     fi
 }
 
-omarchy_mac_encrypt_remove_header_file() {
+sigmaos_mac_encrypt_remove_header_file() {
     local file=$1
     if [[ -L $file ]]; then
-        rm -f -- "$file" || omarchy_mac_encrypt_fail "could not remove the header backup symlink"
+        rm -f -- "$file" || sigmaos_mac_encrypt_fail "could not remove the header backup symlink"
     elif [[ -e $file ]]; then
-        [[ -f $file ]] || omarchy_mac_encrypt_fail "header backup is not a regular file"
-        shred -u -- "$file" || omarchy_mac_encrypt_fail "could not remove the obsolete header backup"
+        [[ -f $file ]] || sigmaos_mac_encrypt_fail "header backup is not a regular file"
+        shred -u -- "$file" || sigmaos_mac_encrypt_fail "could not remove the obsolete header backup"
     fi
 }
 
-omarchy_mac_encrypt_remove_recovery_backup() {
+sigmaos_mac_encrypt_remove_recovery_backup() {
     local backup
-    for backup in "$BOOT_MNT/omarchy/luks-header-before-repair" "$BOOT_MNT"/omarchy/luks-header-before-repair.tmp.*; do
-        omarchy_mac_encrypt_remove_header_file "$backup"
+    for backup in "$BOOT_MNT/sigmaos/luks-header-before-repair" "$BOOT_MNT"/sigmaos/luks-header-before-repair.tmp.*; do
+        sigmaos_mac_encrypt_remove_header_file "$backup"
     done
-    sync "$BOOT_MNT/omarchy" 2>/dev/null || sync
+    sync "$BOOT_MNT/sigmaos" 2>/dev/null || sync
 }
 
-omarchy_mac_encrypt_reencrypt() {
+sigmaos_mac_encrypt_reencrypt() {
     local mode=${1:-encrypt} start now elapsed
-    omarchy_mac_encrypt_ensure_key
-    omarchy_mac_encrypt_progress 0 "Encrypting your drive..."
+    sigmaos_mac_encrypt_ensure_key
+    sigmaos_mac_encrypt_progress 0 "Encrypting your drive..."
     if [[ $mode == resume ]]; then
-        omarchy_mac_encrypt_say "resuming interrupted LUKS2 reencrypt"
+        sigmaos_mac_encrypt_say "resuming interrupted LUKS2 reencrypt"
         start=$(date +%s)
-        omarchy_mac_encrypt_recover
+        sigmaos_mac_encrypt_recover
         if (( CONVERSION_PENDING )); then
-            omarchy_mac_encrypt_run "LUKS2 resume" cryptsetup reencrypt --batch-mode --resume-only --key-file "$BOOT_KEY" \
+            sigmaos_mac_encrypt_run "LUKS2 resume" cryptsetup reencrypt --batch-mode --resume-only --key-file "$BOOT_KEY" \
                 --progress-frequency 1 --progress-json "$ROOT_DEV" ||
-                omarchy_mac_encrypt_fail "cryptsetup reencrypt --resume-only failed"
+                sigmaos_mac_encrypt_fail "cryptsetup reencrypt --resume-only failed"
         fi
         now=$(date +%s)
         elapsed=$((now - start))
-        omarchy_mac_encrypt_say "resume finished in ${elapsed}s"
+        sigmaos_mac_encrypt_say "resume finished in ${elapsed}s"
         LUKS_UUID=$(cryptsetup luksUUID "$ROOT_DEV")
         return
     fi
-    omarchy_mac_encrypt_say "encrypting in place (device-size=${DEVICE_SIZE} reduce=$REDUCE)"
+    sigmaos_mac_encrypt_say "encrypting in place (device-size=${DEVICE_SIZE} reduce=$REDUCE)"
     start=$(date +%s)
-    omarchy_mac_encrypt_run "LUKS2 conversion" cryptsetup reencrypt --encrypt --type luks2 --batch-mode \
+    sigmaos_mac_encrypt_run "LUKS2 conversion" cryptsetup reencrypt --encrypt --type luks2 --batch-mode \
         --reduce-device-size "$REDUCE" --device-size "$DEVICE_SIZE" \
         --resilience checksum --key-file "$BOOT_KEY" --keyfile-size "$KEY_BYTES" \
         --progress-frequency 1 --progress-json "$ROOT_DEV" ||
-        omarchy_mac_encrypt_fail "cryptsetup reencrypt --encrypt failed"
+        sigmaos_mac_encrypt_fail "cryptsetup reencrypt --encrypt failed"
     now=$(date +%s)
     elapsed=$((now - start))
     if (( elapsed > 0 )); then
@@ -637,44 +637,44 @@ omarchy_mac_encrypt_reencrypt() {
     else
         THROUGHPUT_MIB=0
     fi
-    omarchy_mac_encrypt_say "conversion finished in ${elapsed}s (${THROUGHPUT_MIB} MiB/s)"
+    sigmaos_mac_encrypt_say "conversion finished in ${elapsed}s (${THROUGHPUT_MIB} MiB/s)"
     LUKS_UUID=$(cryptsetup luksUUID "$ROOT_DEV")
 }
 
-omarchy_mac_encrypt_open() {
+sigmaos_mac_encrypt_open() {
     local backing
     if [[ -e /dev/mapper/root ]]; then
         backing=$(cryptsetup status root 2>/dev/null | awk '/^ *device:/ { print $2; exit }' || true)
         if [[ -n $backing && $(readlink -f "$backing") == $(readlink -f "$ROOT_DEV") ]]; then
-            omarchy_mac_encrypt_say "reusing existing /dev/mapper/root"
+            sigmaos_mac_encrypt_say "reusing existing /dev/mapper/root"
             return
         fi
-        omarchy_mac_encrypt_fail "/dev/mapper/root already exists; refusing to replace it"
+        sigmaos_mac_encrypt_fail "/dev/mapper/root already exists; refusing to replace it"
     fi
     udevadm settle 2>/dev/null || true
     cryptsetup open --batch-mode --key-file "$BOOT_KEY" --keyfile-size "$KEY_BYTES" \
-        "$ROOT_DEV" root || { omarchy_mac_encrypt_say "could not open LUKS root with the throwaway key"; return 1; }
+        "$ROOT_DEV" root || { sigmaos_mac_encrypt_say "could not open LUKS root with the throwaway key"; return 1; }
     udevadm settle 2>/dev/null || true
 }
 
-omarchy_mac_encrypt_resize_luks() {
+sigmaos_mac_encrypt_resize_luks() {
     cryptsetup resize --batch-mode --key-file "$BOOT_KEY" --keyfile-size "$KEY_BYTES" root ||
-        omarchy_mac_encrypt_fail "cryptsetup resize failed"
+        sigmaos_mac_encrypt_fail "cryptsetup resize failed"
 }
 
-omarchy_mac_encrypt_mount_opened() {
-    ROOT_MNT=/omarchy-mac-encrypt/root
+sigmaos_mac_encrypt_mount_opened() {
+    ROOT_MNT=/sigmaos-mac-encrypt/root
     mkdir -p "$ROOT_MNT"
     if findmnt "$ROOT_MNT" >/dev/null 2>&1; then
         ROOT_MOUNTED=1
         return
     fi
     mount -o subvol=@ /dev/mapper/root "$ROOT_MNT" ||
-        omarchy_mac_encrypt_fail "could not mount @ on /dev/mapper/root"
+        sigmaos_mac_encrypt_fail "could not mount @ on /dev/mapper/root"
     ROOT_MOUNTED=1
 }
 
-omarchy_mac_encrypt_umount_root() {
+sigmaos_mac_encrypt_umount_root() {
     local dir strict=${1:-strict}
     if [[ ${ROOT_MOUNTED:-0} == 1 && -n ${ROOT_MNT:-} ]]; then
         umount "$ROOT_MNT/boot/efi" 2>/dev/null || true
@@ -684,10 +684,10 @@ omarchy_mac_encrypt_umount_root() {
         done
         if ! umount "$ROOT_MNT"; then
             [[ $strict == strict ]] || {
-                omarchy_mac_encrypt_say "could not unmount $ROOT_MNT while cleaning up"
+                sigmaos_mac_encrypt_say "could not unmount $ROOT_MNT while cleaning up"
                 return 1
             }
-            omarchy_mac_encrypt_fail "could not unmount the opened root after configuring it"
+            sigmaos_mac_encrypt_fail "could not unmount the opened root after configuring it"
         fi
     fi
     ROOT_MOUNTED=0
@@ -697,7 +697,7 @@ omarchy_mac_encrypt_umount_root() {
 # before the decision. The boot files (Limine's UKI and entries, or GRUB's
 # EFI/BOOT/BOOTAA64.EFI) are written through a bind of /boot/efi, which is that
 # same mount: the finish step makes it writable and hands it back read-only.
-omarchy_mac_encrypt_esp_writable() {
+sigmaos_mac_encrypt_esp_writable() {
     local options
     ESP_WAS_RO=0
     options=$(findmnt -no OPTIONS --mountpoint "$ESP_MNT" 2>/dev/null | awk 'NF { print; exit }') || return 0
@@ -705,49 +705,49 @@ omarchy_mac_encrypt_esp_writable() {
     [[ ,$options, == *,ro,* ]] || return 0
     ESP_WAS_RO=1
     mount -o remount,rw "$ESP_MNT" ||
-        omarchy_mac_encrypt_fail "could not remount the ESP read-write for the boot files"
+        sigmaos_mac_encrypt_fail "could not remount the ESP read-write for the boot files"
 }
 
-omarchy_mac_encrypt_esp_readonly() {
+sigmaos_mac_encrypt_esp_readonly() {
     [[ ${ESP_WAS_RO:-0} == 1 ]] || return 0
     mount -o remount,ro "$ESP_MNT" ||
-        omarchy_mac_encrypt_say "could not remount the ESP read-only after the boot files"
+        sigmaos_mac_encrypt_say "could not remount the ESP read-only after the boot files"
 }
 
-omarchy_mac_encrypt_bind_chroot() {
+sigmaos_mac_encrypt_bind_chroot() {
     local dir
     [[ -n ${BOOT_MNT:-} && -d $BOOT_MNT ]] ||
-        omarchy_mac_encrypt_fail "Boot partition is not mounted; refusing to chroot"
-    if [[ -z ${OMARCHY_MAC_ENCRYPT_BOOT:-} ]]; then
+        sigmaos_mac_encrypt_fail "Boot partition is not mounted; refusing to chroot"
+    if [[ -z ${SIGMAOS_MAC_ENCRYPT_BOOT:-} ]]; then
         [[ -b /dev/disk/by-uuid/$BOOT_UUID ]] ||
-            omarchy_mac_encrypt_fail "Boot partition node is absent; refusing to chroot"
+            sigmaos_mac_encrypt_fail "Boot partition node is absent; refusing to chroot"
     fi
     [[ -n ${ESP_MNT:-} && -d $ESP_MNT ]] ||
-        omarchy_mac_encrypt_fail "ESP is not mounted; refusing to chroot"
+        sigmaos_mac_encrypt_fail "ESP is not mounted; refusing to chroot"
     for dir in proc sys dev run; do
         mkdir -p "$ROOT_MNT/$dir"
         if ! findmnt "$ROOT_MNT/$dir" >/dev/null 2>&1; then
             mount --rbind "/$dir" "$ROOT_MNT/$dir" ||
-                omarchy_mac_encrypt_fail "could not rbind /$dir into the chroot"
+                sigmaos_mac_encrypt_fail "could not rbind /$dir into the chroot"
             mount --make-rslave "$ROOT_MNT/$dir" ||
-                omarchy_mac_encrypt_fail "could not make /$dir rslave in the chroot"
+                sigmaos_mac_encrypt_fail "could not make /$dir rslave in the chroot"
         fi
     done
     mkdir -p "$ROOT_MNT/boot"
     if ! findmnt "$ROOT_MNT/boot" >/dev/null 2>&1; then
         mount --bind "$BOOT_MNT" "$ROOT_MNT/boot" ||
-            omarchy_mac_encrypt_fail "could not bind the Boot partition at /boot"
+            sigmaos_mac_encrypt_fail "could not bind the Boot partition at /boot"
     fi
     mkdir -p "$ROOT_MNT/boot/efi"
     if ! findmnt "$ROOT_MNT/boot/efi" >/dev/null 2>&1; then
         mount --bind "$ESP_MNT" "$ROOT_MNT/boot/efi" ||
-            omarchy_mac_encrypt_fail "could not bind the ESP at /boot/efi"
+            sigmaos_mac_encrypt_fail "could not bind the ESP at /boot/efi"
     fi
 }
 
-omarchy_mac_encrypt_set_grub_cmdline() {
+sigmaos_mac_encrypt_set_grub_cmdline() {
     local file=$ROOT_MNT/etc/default/grub uuid=$1 existing stripped arg
-    local want="rd.luks.name=${uuid}=root rd.luks.key=${uuid}=/omarchy/luks-key:UUID=$BOOT_UUID"
+    local want="rd.luks.name=${uuid}=root rd.luks.key=${uuid}=/sigmaos/luks-key:UUID=$BOOT_UUID"
     mkdir -p "$ROOT_MNT/etc/default"
     [[ -f $file ]] || printf 'GRUB_CMDLINE_LINUX=""\n' >"$file"
     existing=$(sed -n 's/^GRUB_CMDLINE_LINUX="\(.*\)"/\1/p' "$file" | tail -n 1)
@@ -769,23 +769,23 @@ omarchy_mac_encrypt_set_grub_cmdline() {
     fi
 }
 
-omarchy_mac_encrypt_finish() {
+sigmaos_mac_encrypt_finish() {
     local uuid dest limine=0
-    uuid=$(cryptsetup luksUUID "$ROOT_DEV") || omarchy_mac_encrypt_fail "could not read the LUKS UUID"
+    uuid=$(cryptsetup luksUUID "$ROOT_DEV") || sigmaos_mac_encrypt_fail "could not read the LUKS UUID"
     LUKS_UUID=$uuid
-    omarchy_mac_encrypt_write_state encrypted
-    omarchy_mac_encrypt_remove_recovery_backup
-    omarchy_mac_encrypt_progress 40 "Preparing your Mac for first boot..."
-    omarchy_mac_encrypt_open
-    omarchy_mac_encrypt_resize_luks
-    omarchy_mac_encrypt_mount_opened
-    omarchy_mac_encrypt_progress 42
+    sigmaos_mac_encrypt_write_state encrypted
+    sigmaos_mac_encrypt_remove_recovery_backup
+    sigmaos_mac_encrypt_progress 40 "Preparing your Mac for first boot..."
+    sigmaos_mac_encrypt_open
+    sigmaos_mac_encrypt_resize_luks
+    sigmaos_mac_encrypt_mount_opened
+    sigmaos_mac_encrypt_progress 42
 
     # A Limine image must have its complete boot-update path before anything
     # rewrites the ESP. Missing runtime/defaults are an incomplete image.
-    if [[ -e $ROOT_MNT/var/lib/omarchy/limine.enabled ]]; then
-        [[ -f $ROOT_MNT/etc/default/limine && -x $ROOT_MNT/usr/bin/omarchy-mac-boot-update ]] ||
-            omarchy_mac_encrypt_fail "Limine is enabled but its defaults or boot updater are missing"
+    if [[ -e $ROOT_MNT/var/lib/sigmaos/limine.enabled ]]; then
+        [[ -f $ROOT_MNT/etc/default/limine && -x $ROOT_MNT/usr/bin/sigmaos-mac-boot-update ]] ||
+            sigmaos_mac_encrypt_fail "Limine is enabled but its defaults or boot updater are missing"
         limine=1
     fi
 
@@ -799,39 +799,39 @@ omarchy_mac_encrypt_finish() {
     chmod 0644 "$ROOT_MNT/etc/crypttab"
 
     # A Limine Mac's command line is derived from GRUB's defaults file too.
-    omarchy_mac_encrypt_set_grub_cmdline "$uuid"
-    omarchy_mac_encrypt_esp_writable
-    omarchy_mac_encrypt_bind_chroot
-    omarchy_mac_encrypt_progress_creep 42 52
+    sigmaos_mac_encrypt_set_grub_cmdline "$uuid"
+    sigmaos_mac_encrypt_esp_writable
+    sigmaos_mac_encrypt_bind_chroot
+    sigmaos_mac_encrypt_progress_creep 42 52
     if (( limine )); then
         # A Limine Mac boots the UKI, and building it is the one initramfs
         # build this needs. GRUB is not part of a Limine boot: nothing runs it.
-        omarchy_mac_encrypt_say "rebuilding the Limine UKI and entries"
-        OMARCHY_MAC_BOOT_UPDATE_GRUB=0 chroot "$ROOT_MNT" omarchy-mac-boot-update </dev/null ||
-            omarchy_mac_encrypt_fail "omarchy-mac-boot-update failed"
+        sigmaos_mac_encrypt_say "rebuilding the Limine UKI and entries"
+        SIGMAOS_MAC_BOOT_UPDATE_GRUB=0 chroot "$ROOT_MNT" sigmaos-mac-boot-update </dev/null ||
+            sigmaos_mac_encrypt_fail "sigmaos-mac-boot-update failed"
     else
-        omarchy_mac_encrypt_say "regenerating GRUB configuration"
-        chroot "$ROOT_MNT" update-grub || omarchy_mac_encrypt_fail "update-grub failed"
-        omarchy_mac_encrypt_say "rebuilding the initramfs"
+        sigmaos_mac_encrypt_say "regenerating GRUB configuration"
+        chroot "$ROOT_MNT" update-grub || sigmaos_mac_encrypt_fail "update-grub failed"
+        sigmaos_mac_encrypt_say "rebuilding the initramfs"
         # /usr/bin: the limine-mkinitcpio-hook wrapper on PATH asks a question.
-        chroot "$ROOT_MNT" /usr/bin/mkinitcpio -P </dev/null || omarchy_mac_encrypt_fail "mkinitcpio -P failed"
+        chroot "$ROOT_MNT" /usr/bin/mkinitcpio -P </dev/null || sigmaos_mac_encrypt_fail "mkinitcpio -P failed"
     fi
-    omarchy_mac_encrypt_progress_creep_stop
+    sigmaos_mac_encrypt_progress_creep_stop
     sync
-    omarchy_mac_encrypt_umount_root
-    omarchy_mac_encrypt_esp_readonly
-    omarchy_mac_encrypt_write_state configured
-    omarchy_mac_encrypt_progress 54
+    sigmaos_mac_encrypt_umount_root
+    sigmaos_mac_encrypt_esp_readonly
+    sigmaos_mac_encrypt_write_state configured
+    sigmaos_mac_encrypt_progress 54
 }
 
-omarchy_mac_encrypt_point_sysroot() {
-    local systemd_run=${OMARCHY_MAC_ENCRYPT_SYSTEMD_RUN:-/run/systemd/system}
+sigmaos_mac_encrypt_point_sysroot() {
+    local systemd_run=${SIGMAOS_MAC_ENCRYPT_SYSTEMD_RUN:-/run/systemd/system}
     # Drop-in + daemon-reload (or generator re-run) is the continuation
     # mechanism: sysroot.mount's What= becomes /dev/mapper/root so this
     # boot proceeds into the opened mapping.
     if [[ -d $systemd_run ]]; then
         mkdir -p "$systemd_run/sysroot.mount.d"
-        cat >"$systemd_run/sysroot.mount.d/omarchy-mac-encrypt.conf" <<'EOF'
+        cat >"$systemd_run/sysroot.mount.d/sigmaos-mac-encrypt.conf" <<'EOF'
 [Unit]
 Requires=dev-mapper-root.device
 After=dev-mapper-root.device
@@ -840,9 +840,9 @@ After=dev-mapper-root.device
 What=/dev/mapper/root
 EOF
         if [[ -e /etc/initrd-release ]] && command -v systemctl >/dev/null; then
-            systemctl daemon-reload || omarchy_mac_encrypt_fail "systemctl daemon-reload failed"
+            systemctl daemon-reload || sigmaos_mac_encrypt_fail "systemctl daemon-reload failed"
         fi
-        omarchy_mac_encrypt_say "sysroot.mount drop-in What=/dev/mapper/root"
+        sigmaos_mac_encrypt_say "sysroot.mount drop-in What=/dev/mapper/root"
     fi
 }
 
@@ -850,52 +850,52 @@ EOF
 # configured/rekeyed/finished: nothing to write; open with the throwaway key
 # while it exists, otherwise leave the unlock to sd-encrypt's prompt. A missing
 # or revoked key is never a reason to stop the boot.
-omarchy_mac_encrypt_open_continue() {
+sigmaos_mac_encrypt_open_continue() {
     if [[ $STATE_PHASE == encrypted ]]; then
-        omarchy_mac_encrypt_require_key
-        omarchy_mac_encrypt_finish
-        omarchy_mac_encrypt_point_sysroot
+        sigmaos_mac_encrypt_require_key
+        sigmaos_mac_encrypt_finish
+        sigmaos_mac_encrypt_point_sysroot
         return
     fi
-    local key=$BOOT_MNT/omarchy/luks-key
+    local key=$BOOT_MNT/sigmaos/luks-key
     if [[ -f $key && $(stat -c %s "$key") -eq $KEY_BYTES ]]; then
         chmod 0600 "$key"
         BOOT_KEY=$key
-        if omarchy_mac_encrypt_open; then
-            omarchy_mac_encrypt_point_sysroot
+        if sigmaos_mac_encrypt_open; then
+            sigmaos_mac_encrypt_point_sysroot
             return
         fi
     fi
-    omarchy_mac_encrypt_say "phase=$STATE_PHASE without a usable throwaway key; leaving unlock to sd-encrypt"
+    sigmaos_mac_encrypt_say "phase=$STATE_PHASE without a usable throwaway key; leaving unlock to sd-encrypt"
 }
 
-omarchy_mac_encrypt_start() {
-    STATE_PARTITION=$(omarchy_mac_encrypt_partuuid "$ROOT_DEV")
+sigmaos_mac_encrypt_start() {
+    STATE_PARTITION=$(sigmaos_mac_encrypt_partuuid "$ROOT_DEV")
     LUKS_UUID=""
-    omarchy_mac_encrypt_write_state plaintext
-    omarchy_mac_encrypt_ensure_key
-    omarchy_mac_encrypt_unmount_plaintext
-    omarchy_mac_encrypt_shrink
-    omarchy_mac_encrypt_write_state reencrypting
-    omarchy_mac_encrypt_reencrypt encrypt
-    omarchy_mac_encrypt_finish
-    omarchy_mac_encrypt_point_sysroot
+    sigmaos_mac_encrypt_write_state plaintext
+    sigmaos_mac_encrypt_ensure_key
+    sigmaos_mac_encrypt_unmount_plaintext
+    sigmaos_mac_encrypt_shrink
+    sigmaos_mac_encrypt_write_state reencrypting
+    sigmaos_mac_encrypt_reencrypt encrypt
+    sigmaos_mac_encrypt_finish
+    sigmaos_mac_encrypt_point_sysroot
 }
 
 # set -e exits skip the helpers above; the trap gives those a message too.
-omarchy_mac_encrypt_surface_unexpected() {
+sigmaos_mac_encrypt_surface_unexpected() {
     local status=$1
     (( status != 0 )) || return 0
-    [[ ${OMARCHY_MAC_ENCRYPT_SURFACED:-0} == 1 ]] ||
-        omarchy_mac_encrypt_surface_failure "stopped unexpectedly (status $status); see journalctl -b -u omarchy-mac-encrypt"
+    [[ ${SIGMAOS_MAC_ENCRYPT_SURFACED:-0} == 1 ]] ||
+        sigmaos_mac_encrypt_surface_failure "stopped unexpectedly (status $status); see journalctl -b -u sigmaos-mac-encrypt"
 }
 
-omarchy_mac_encrypt_cleanup() {
-    omarchy_mac_encrypt_progress_creep_stop || true
-    omarchy_mac_encrypt_umount_root lenient || true
-    omarchy_mac_encrypt_esp_readonly || true
-    if [[ ${PROBE_MOUNTED:-0} == 1 ]] && findmnt /run/omarchy-mac-encrypt/probe >/dev/null 2>&1; then
-        umount /run/omarchy-mac-encrypt/probe || true
+sigmaos_mac_encrypt_cleanup() {
+    sigmaos_mac_encrypt_progress_creep_stop || true
+    sigmaos_mac_encrypt_umount_root lenient || true
+    sigmaos_mac_encrypt_esp_readonly || true
+    if [[ ${PROBE_MOUNTED:-0} == 1 ]] && findmnt /run/sigmaos-mac-encrypt/probe >/dev/null 2>&1; then
+        umount /run/sigmaos-mac-encrypt/probe || true
     fi
     if [[ ${ESP_MOUNTED:-0} == 1 && -n ${ESP_MNT:-} ]] && findmnt "$ESP_MNT" >/dev/null 2>&1; then
         umount "$ESP_MNT" || true
@@ -905,7 +905,7 @@ omarchy_mac_encrypt_cleanup() {
     fi
 }
 
-omarchy_mac_encrypt_main() {
+sigmaos_mac_encrypt_main() {
     set -euo pipefail
     ESP_MNT=""
     ESP_MOUNTED=0
@@ -927,13 +927,13 @@ omarchy_mac_encrypt_main() {
     LUKS_UUID=""
     STATE_EXTRA=""
 
-    trap 'omarchy_mac_encrypt_surface_unexpected $?; omarchy_mac_encrypt_cleanup' EXIT
+    trap 'sigmaos_mac_encrypt_surface_unexpected $?; sigmaos_mac_encrypt_cleanup' EXIT
     udevadm settle 2>/dev/null || true
     local mounts_ok=1
-    omarchy_mac_encrypt_mount_esp || mounts_ok=0
+    sigmaos_mac_encrypt_mount_esp || mounts_ok=0
     if (( mounts_ok )); then
-        omarchy_mac_encrypt_read_conf "$ESP_MNT/omarchy/install.conf"
-        omarchy_mac_encrypt_mount_boot || mounts_ok=0
+        sigmaos_mac_encrypt_read_conf "$ESP_MNT/sigmaos/install.conf"
+        sigmaos_mac_encrypt_mount_boot || mounts_ok=0
     fi
     if (( mounts_ok == 0 )); then
         # Without the ESP and Boot there is no journal to consult. A fresh
@@ -942,131 +942,131 @@ omarchy_mac_encrypt_main() {
         # update) is left exactly as it is rather than dropped into the
         # emergency shell.
         local probe_dev=""
-        probe_dev=$(omarchy_mac_encrypt_resolve_root >/dev/null 2>&1 && printf '%s' "$ROOT_DEV") || probe_dev=""
+        probe_dev=$(sigmaos_mac_encrypt_resolve_root >/dev/null 2>&1 && printf '%s' "$ROOT_DEV") || probe_dev=""
         if [[ -n $probe_dev ]]; then
             ROOT_DEV=$probe_dev
             local probe_type
-            probe_type=$(omarchy_mac_encrypt_fstype "$ROOT_DEV")
+            probe_type=$(sigmaos_mac_encrypt_fstype "$ROOT_DEV")
             if [[ $probe_type == crypto_LUKS ]]; then
                 # The journal and the throwaway key live on Boot: without it an
                 # interrupted conversion cannot resume and sd-encrypt cannot
                 # unlock. Say so instead of dying later at sysroot.mount. A Mac
                 # with neither of the image's partitions was encrypted before
-                # Omarchy's images (and migrated since): its passphrase unlocks.
-                if omarchy_mac_encrypt_image_layout; then
-                    omarchy_mac_encrypt_fail "the root is LUKS but the ESP or Boot partition is unusable; the encryption journal and key are unreachable"
+                # SigmaOS's images (and migrated since): its passphrase unlocks.
+                if sigmaos_mac_encrypt_image_layout; then
+                    sigmaos_mac_encrypt_fail "the root is LUKS but the ESP or Boot partition is unusable; the encryption journal and key are unreachable"
                 fi
-                omarchy_mac_encrypt_say "the root is LUKS and this Mac has neither the image's ESP nor its Boot partition; leaving unlock to sd-encrypt"
+                sigmaos_mac_encrypt_say "the root is LUKS and this Mac has neither the image's ESP nor its Boot partition; leaving unlock to sd-encrypt"
                 return 0
             fi
-            if [[ $probe_type == btrfs ]] && omarchy_mac_encrypt_fresh_image; then
-                omarchy_mac_encrypt_fail "the ESP or Boot partition is unusable on a fresh image; refusing to boot without the encryption journal"
+            if [[ $probe_type == btrfs ]] && sigmaos_mac_encrypt_fresh_image; then
+                sigmaos_mac_encrypt_fail "the ESP or Boot partition is unusable on a fresh image; refusing to boot without the encryption journal"
             fi
         fi
-        omarchy_mac_encrypt_say "ESP or Boot partition unusable and this is not a fresh image; leaving the root alone"
+        sigmaos_mac_encrypt_say "ESP or Boot partition unusable and this is not a fresh image; leaving the root alone"
         return 0
     fi
 
     local has_state=0
-    if omarchy_mac_encrypt_read_state; then
+    if sigmaos_mac_encrypt_read_state; then
         has_state=1
     fi
 
     if [[ $has_state == 1 && $STATE_PHASE == declined ]]; then
-        omarchy_mac_encrypt_say "encryption was declined at install time; leaving the root alone"
+        sigmaos_mac_encrypt_say "encryption was declined at install time; leaving the root alone"
         return 0
     fi
     if [[ $has_state == 0 && $CONF_ENCRYPT == 0 ]]; then
         # The decline outlives the ESP install.conf and a factory reset.
         STATE_PARTITION=unknown
         LUKS_UUID=""
-        omarchy_mac_encrypt_write_state declined
-        omarchy_mac_encrypt_say "install.conf sets encrypt=0; recorded phase=declined, leaving the root alone"
+        sigmaos_mac_encrypt_write_state declined
+        sigmaos_mac_encrypt_say "install.conf sets encrypt=0; recorded phase=declined, leaving the root alone"
         return 0
     fi
 
-    omarchy_mac_encrypt_resolve_root
-    omarchy_mac_encrypt_check_root_device
+    sigmaos_mac_encrypt_resolve_root
+    sigmaos_mac_encrypt_check_root_device
     local fstype current_part
-    fstype=$(omarchy_mac_encrypt_fstype "$ROOT_DEV")
-    current_part=$(omarchy_mac_encrypt_partuuid "$ROOT_DEV")
+    fstype=$(sigmaos_mac_encrypt_fstype "$ROOT_DEV")
+    current_part=$(sigmaos_mac_encrypt_partuuid "$ROOT_DEV")
 
     if [[ $has_state == 1 ]]; then
         if [[ -n $STATE_PARTITION && $STATE_PARTITION != unknown && $current_part != unknown &&
               $STATE_PARTITION != "$current_part" ]]; then
-            omarchy_mac_encrypt_inconsistent \
+            sigmaos_mac_encrypt_inconsistent \
                 "encrypt.state partition=$STATE_PARTITION does not match $current_part"
         fi
         [[ -n $STATE_PARTITION && $STATE_PARTITION != unknown ]] || STATE_PARTITION=$current_part
         case $STATE_PHASE in
             plaintext)
                 [[ $fstype == btrfs ]] ||
-                    omarchy_mac_encrypt_inconsistent "phase=plaintext but type=$fstype"
-                omarchy_mac_encrypt_ensure_key
-                omarchy_mac_encrypt_unmount_plaintext
-                omarchy_mac_encrypt_shrink
-                omarchy_mac_encrypt_write_state reencrypting
-                omarchy_mac_encrypt_reencrypt encrypt
-                omarchy_mac_encrypt_finish
-                omarchy_mac_encrypt_point_sysroot
+                    sigmaos_mac_encrypt_inconsistent "phase=plaintext but type=$fstype"
+                sigmaos_mac_encrypt_ensure_key
+                sigmaos_mac_encrypt_unmount_plaintext
+                sigmaos_mac_encrypt_shrink
+                sigmaos_mac_encrypt_write_state reencrypting
+                sigmaos_mac_encrypt_reencrypt encrypt
+                sigmaos_mac_encrypt_finish
+                sigmaos_mac_encrypt_point_sysroot
                 ;;
             shrunk)
                 [[ $fstype == btrfs ]] ||
-                    omarchy_mac_encrypt_inconsistent "phase=shrunk but type=$fstype"
-                omarchy_mac_encrypt_ensure_key
-                omarchy_mac_encrypt_unmount_plaintext
-                omarchy_mac_encrypt_measure_shrunk
-                omarchy_mac_encrypt_write_state reencrypting
-                omarchy_mac_encrypt_reencrypt encrypt
-                omarchy_mac_encrypt_finish
-                omarchy_mac_encrypt_point_sysroot
+                    sigmaos_mac_encrypt_inconsistent "phase=shrunk but type=$fstype"
+                sigmaos_mac_encrypt_ensure_key
+                sigmaos_mac_encrypt_unmount_plaintext
+                sigmaos_mac_encrypt_measure_shrunk
+                sigmaos_mac_encrypt_write_state reencrypting
+                sigmaos_mac_encrypt_reencrypt encrypt
+                sigmaos_mac_encrypt_finish
+                sigmaos_mac_encrypt_point_sysroot
                 ;;
             reencrypting)
                 if [[ $fstype == btrfs ]]; then
                     # Interrupted before cryptsetup wrote the header: the shrink
                     # is done (phase=shrunk preceded reencrypting), nothing else.
-                    omarchy_mac_encrypt_ensure_key
-                    omarchy_mac_encrypt_unmount_plaintext
-                    omarchy_mac_encrypt_measure_shrunk
-                    omarchy_mac_encrypt_write_state reencrypting
-                    omarchy_mac_encrypt_reencrypt encrypt
-                    omarchy_mac_encrypt_finish
-                    omarchy_mac_encrypt_point_sysroot
+                    sigmaos_mac_encrypt_ensure_key
+                    sigmaos_mac_encrypt_unmount_plaintext
+                    sigmaos_mac_encrypt_measure_shrunk
+                    sigmaos_mac_encrypt_write_state reencrypting
+                    sigmaos_mac_encrypt_reencrypt encrypt
+                    sigmaos_mac_encrypt_finish
+                    sigmaos_mac_encrypt_point_sysroot
                 else
                     [[ $fstype == crypto_LUKS ]] ||
-                        omarchy_mac_encrypt_inconsistent "phase=reencrypting but type=$fstype"
-                    omarchy_mac_encrypt_require_key
-                    omarchy_mac_encrypt_reencrypt resume
-                    omarchy_mac_encrypt_finish
-                    omarchy_mac_encrypt_point_sysroot
+                        sigmaos_mac_encrypt_inconsistent "phase=reencrypting but type=$fstype"
+                    sigmaos_mac_encrypt_require_key
+                    sigmaos_mac_encrypt_reencrypt resume
+                    sigmaos_mac_encrypt_finish
+                    sigmaos_mac_encrypt_point_sysroot
                 fi
                 ;;
             encrypted|configured|rekeyed|finished)
                 [[ $fstype == crypto_LUKS ]] ||
-                    omarchy_mac_encrypt_inconsistent "phase=$STATE_PHASE but type=$fstype"
-                omarchy_mac_encrypt_remove_recovery_backup
-                omarchy_mac_encrypt_open_continue
+                    sigmaos_mac_encrypt_inconsistent "phase=$STATE_PHASE but type=$fstype"
+                sigmaos_mac_encrypt_remove_recovery_backup
+                sigmaos_mac_encrypt_open_continue
                 ;;
         esac
         return 0
     fi
 
     if [[ $fstype == btrfs ]]; then
-        if ! omarchy_mac_encrypt_fresh_image; then
-            omarchy_mac_encrypt_say "no encrypt.state and no first-boot marker with deferred steps: not a fresh image; leaving the root alone"
+        if ! sigmaos_mac_encrypt_fresh_image; then
+            sigmaos_mac_encrypt_say "no encrypt.state and no first-boot marker with deferred steps: not a fresh image; leaving the root alone"
             return 0
         fi
-        omarchy_mac_encrypt_start
+        sigmaos_mac_encrypt_start
         return 0
     fi
     if [[ $fstype == crypto_LUKS ]]; then
         # A rebuilt or lost Boot partition on a long-encrypted Mac: never halt.
-        omarchy_mac_encrypt_say "no encrypt.state but the root is already LUKS; leaving unlock to sd-encrypt"
+        sigmaos_mac_encrypt_say "no encrypt.state but the root is already LUKS; leaving unlock to sd-encrypt"
         return 0
     fi
-    omarchy_mac_encrypt_inconsistent "no encrypt.state but root type=$fstype (expected plaintext btrfs)"
+    sigmaos_mac_encrypt_inconsistent "no encrypt.state but root type=$fstype (expected plaintext btrfs)"
 }
 
 if [[ ${BASH_SOURCE[0]} == "$0" ]]; then
-    omarchy_mac_encrypt_main "$@"
+    sigmaos_mac_encrypt_main "$@"
 fi

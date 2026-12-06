@@ -1,6 +1,6 @@
 #!/bin/bash -p
 
-# omarchy-lifecycle-dispatch reset-rollback. Factory reset runs this when
+# sigmaos-lifecycle-dispatch reset-rollback. Factory reset runs this when
 # anything failed after reset-prepare, while the previous root is still the
 # active one: the boot files and encrypt.state go back to what they were.
 # Nothing to restore is a success.
@@ -13,8 +13,8 @@ MAC_BOOT_ROOT=""
 if (( EUID == 0 )); then
   export PATH=/usr/local/sbin:/usr/local/bin:/usr/bin
 else
-  MAC_BOOT_ROOT=${OMARCHY_MAC_BOOT_ROOT:-}
+  MAC_BOOT_ROOT=${SIGMAOS_MAC_BOOT_ROOT:-}
 fi
-source "$MAC_BOOT_ROOT/usr/lib/omarchy-mac/boot/provision.sh"
-source "$MAC_BOOT_ROOT/usr/lib/omarchy-mac/boot/factory-reset.sh"
+source "$MAC_BOOT_ROOT/usr/lib/sigmaos-mac/boot/provision.sh"
+source "$MAC_BOOT_ROOT/usr/lib/sigmaos-mac/boot/factory-reset.sh"
 reset_rollback "$@"
