@@ -34,3 +34,7 @@ CI rejects files outside these, the root documents and `.github/`.
 - Use full English names, and keep comments to three lines or fewer; longer reasoning goes in the commit message.
 - In Markdown, write full lines without hard wrapping.
 - Commits are atomic and their messages say what changed.
+
+## Repository Skill
+
+- Read `.agents/skills/sigmaos-mac-pkgs-maintenance/SKILL.md` before changing code, tests, manifests, or documentation.
