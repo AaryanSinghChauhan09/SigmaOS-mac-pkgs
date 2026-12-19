@@ -1,6 +1,6 @@
 ---
 name: sigmaos-mac-pkgs-maintenance
-description: Maintain SigmaOS-mac-pkgs (system): SigmaOS macOS package set
+description: "Maintain SigmaOS-mac-pkgs (system): SigmaOS macOS package set"
 ---
 
 # SigmaOS-mac-pkgs Maintenance & Parity Skill
