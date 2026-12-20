@@ -38,3 +38,5 @@ CI rejects files outside these, the root documents and `.github/`.
 ## Repository Skill
 
 - Read `.agents/skills/sigmaos-mac-pkgs-maintenance/SKILL.md` before changing code, tests, manifests, or documentation.
+- Also load `~/.agents/skills/sigmaos-universal-component-maintenance/SKILL.md` (universal rules for all SigmaOS repos).
+- Also load `~/.agents/skills/sigmaos-engineering-principles-extended/SKILL.md` (domain-specific rules).
