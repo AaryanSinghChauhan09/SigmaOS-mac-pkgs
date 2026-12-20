@@ -1,5 +1,7 @@
 # SigmaOS Mac Packages
 
+SigmaOS macOS package set.
+
 > Forked from [AaryanSinghChauhan09/SigmaOS-mac-pkgs](https://github.com/AaryanSinghChauhan09/SigmaOS-mac-pkgs) (MIT). See `SIGMAOS_FORK.md`.
 
 **Want SigmaOS on your Mac?** Use the [SigmaOS Installer](https://github.com/AaryanSinghChauhan09/SigmaOS-mac-installer), or `brew install SigmaOS/mac/sigmaos`. This repository holds the packages it installs. It is not an installer, and it is not a copy of SigmaOS.
