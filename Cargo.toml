@@ -3,7 +3,7 @@ name = "sigmaos-mac-pkgs"
 version = "0.1.0"
 edition = "2021"
 license = "GPL-3.0-or-later"
-description = "SigmaOS component: SigmaOS-mac-pkgs"
+description = "SigmaOS macOS package set"
 [[bin]]
 name = "sigmaos-mac-pkgs"
 path = "src/main.rs"
