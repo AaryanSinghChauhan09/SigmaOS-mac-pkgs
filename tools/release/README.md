@@ -60,7 +60,7 @@ tools/release/mac-aurora-pin promote rc|stable [--vm-evidence FILE] [--hardware-
 
 ## The fork lane
 
-The one release command of the mx-mac runbook (`docs/apple-silicon-deployment.md`), now run from this repository instead of a fresh `origin/asahi-quattro` worktree of sigmaos-pkgs:
+The one release command of the mx-mac runbook (`docs/apple-silicon-deployment.md` in `maralcbr/sigmaos-pkgs` @ `asahi-quattro`), now run from this repository instead of a fresh `origin/asahi-quattro` worktree of sigmaos-pkgs:
 
 ```bash
 ASAHI_RELEASE_CONFIG=~/sigmaos-lab/asahi-release.conf /opt/homebrew/bin/bash tools/release/mac-release --lane fork --dry-run <mx-mac commit>
@@ -68,7 +68,7 @@ ASAHI_RELEASE_CONFIG=~/sigmaos-lab/asahi-release.conf /opt/homebrew/bin/bash too
 tools/release/mac-aurora-pin --lane fork edge|rc|stable [--archive-sha256 SHA] [--recipe DIR] [--dry-run]
 ```
 
-It decides exactly as before; its options, settings, hard stops and resume are the ones the fork's `docs/asahi-resumable-release.md` describes, with `tools/release/mac-release --lane fork` in place of `bin/asahi-release` (`--runtime-only` replaces `bin/asahi-runtime-release`). What moved:
+It decides exactly as before; its options, settings, hard stops and resume are the ones `maralcbr/sigmaos-pkgs` @ `asahi-quattro`'s `docs/asahi-resumable-release.md` describes, with `tools/release/mac-release --lane fork` in place of `bin/asahi-release` (`--runtime-only` replaces `bin/asahi-runtime-release`). What moved:
 
 - It clones both repositories itself. `bin/asahi-candidate-lineage` and `bin/asahi-package-payload` come from the `asahi-quattro` head it resolved, so they are the rules the fork's workflows enforce; `ASAHI_RELEASE_HELPERS` names a directory to take them from instead.
 - The fork repository's public key sits next to the engine and is the trust anchor for candidates. When the fork rotates its signing key, update `fork/asahi-repository-signing.asc`.
