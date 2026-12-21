@@ -8,7 +8,7 @@ state. Regenerate rather than hand-editing; per-repo truth lives in
 
 - **Component:** SigmaOS-mac-pkgs
 - **Description:** SigmaOS macOS package set
-- **Implementation:** Rust crate — 1 source file(s), ~50 LOC + shell tool(s): `sigmaos-mac`, `sigmaos-mac-boot`
+- **Implementation:** Rust — 1 source file(s), ~50 LOC + 100 shell script(s), ~21634 LOC + shell tool(s): `sigmaos-mac`, `sigmaos-mac-boot`
 - **Language:** rust · **Maturity:** unknown
 - **Tests:** no `tests/` dir · **CI workflows:** 4
 - **Last commit:** docs: fix broken relative links in imported and component docs (2026-12-21)
