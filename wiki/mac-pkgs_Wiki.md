@@ -6,7 +6,7 @@ SigmaOS macOS package set
 
 SigmaOS-mac-pkgs is a SigmaOS component. 
 
-**Provides:** (none declared)
+**Provides:** `sigmaos-mac-pkgs`
 
 **Depends on:** (none)
 
