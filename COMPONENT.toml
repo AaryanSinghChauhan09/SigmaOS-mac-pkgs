@@ -1,5 +1,5 @@
 [component]
-name = "sigmaos-mac-pkgs"
+name = "SigmaOS-mac-pkgs"
 version = "0.1.0"
 description = "SigmaOS macOS package set"
 license = "GPL-3.0-or-later"
