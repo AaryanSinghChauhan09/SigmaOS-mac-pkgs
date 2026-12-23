@@ -61,7 +61,7 @@ SigmaOS Mac was started by [Naeem Malik](https://github.com/malik-na) in Septemb
 
 ## License
 
-MIT, as SigmaOS. See [LICENSE](LICENSE).
+GPL-3.0-or-later. See [LICENSE](LICENSE).
 ## Documentation
 
 Wiki documentation is available in the SigmaOS Wiki Staging repository:
