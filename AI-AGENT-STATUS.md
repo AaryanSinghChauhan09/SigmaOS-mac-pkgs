@@ -11,8 +11,8 @@ state. Regenerate rather than hand-editing; per-repo truth lives in
 - **Implementation:** Rust — 1 source file(s), ~50 LOC + 100 shell script(s), ~21634 LOC + shell tool(s): `sigmaos-mac`, `sigmaos-mac-boot`
 - **Language:** rust · **Maturity:** implemented
 - **Tests:** no `tests/` dir · **CI workflows:** 4
-- **Last commit:** docs: fix See Also links to match link targets and add descriptions (2026-12-22)
-- **Working tree:** 3 uncommitted change(s)
+- **Last commit:** docs: align README license with GPL-3.0-or-later LICENSE (2026-12-23)
+- **Working tree:** clean
 
 ## Connection status
 
