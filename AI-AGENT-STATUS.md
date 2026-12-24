@@ -7,12 +7,12 @@ state. Regenerate rather than hand-editing; per-repo truth lives in
 ## Current working status
 
 - **Component:** SigmaOS-mac-pkgs
-- **Description:** SigmaOS macOS package set
+- **Description:** MacOS package set
 - **Implementation:** Rust — 1 source file(s), ~50 LOC + 100 shell script(s), ~21634 LOC + shell tool(s): `sigmaos-mac`, `sigmaos-mac-boot`
 - **Language:** rust · **Maturity:** Implemented
 - **Tests:** no `tests/` dir · **CI workflows:** 4
-- **Last commit:** chore(manifest): backfill language field (2026-12-23)
-- **Working tree:** clean
+- **Last commit:** skills: add 10-distro parity benchmarks (2026-12-24)
+- **Working tree:** 6 uncommitted change(s)
 
 ## Connection status
 
